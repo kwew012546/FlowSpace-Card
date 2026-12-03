@@ -1,6 +1,6 @@
 <!-- app/pages/dashboard.vue -->
 <template>
-  <div class="min-h-screen min-h-[100dvh] bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] dark:from-[#070b14] dark:via-[#0b1120] dark:to-[#0f172a] text-stone-800 dark:text-slate-100 flex flex-col relative overflow-x-hidden bg-grid transition-colors duration-300">
+  <div class="min-h-full bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] dark:from-[#070b14] dark:via-[#0b1120] dark:to-[#0f172a] text-stone-800 dark:text-slate-100 flex flex-col relative overflow-x-hidden bg-grid transition-colors duration-300">
     
     <!-- Ambient Aurora Mesh Glow -->
     <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -8,146 +8,8 @@
       <div class="hidden sm:block absolute bottom-[-10%] right-[-10%] w-[480px] h-[480px] bg-indigo-400/15 dark:bg-indigo-500/10 rounded-full blur-3xl"></div>
     </div>
 
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-30 bg-[#fdfaf5]/90 dark:bg-slate-900/85 backdrop-blur-xl border-b border-amber-200/80 dark:border-slate-800 px-4 py-3 shadow-xs">
-      <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
-        <!-- Brand Logo & Title -->
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-amber-500/25 shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
-              <rect width="7" height="9" x="3" y="3" rx="1" />
-              <rect width="7" height="5" x="14" y="3" rx="1" />
-              <rect width="7" height="9" x="14" y="12" rx="1" />
-              <rect width="7" height="5" x="3" y="16" rx="1" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-black tracking-tight text-stone-900 dark:text-white leading-none">
-                FlowSpace
-              </h1>
-              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-amber-100/90 text-amber-900 border border-amber-200/80">
-                Workspaces
-              </span>
-            </div>
-            <p class="text-[11px] text-stone-400 font-semibold mt-0.5 hidden sm:block">
-              ระบบบริหารจัดการงานและกระดานคัมบังอัจฉริยะ
-            </p>
-          </div>
-        </div>
-
-        <!-- Navigation & User Controls -->
-        <div class="flex items-center flex-wrap gap-2 sm:gap-2.5">
-          <!-- Dark / Light Mode Toggle -->
-          <ThemeToggle :showLabel="true" />
-
-          <!-- Notification Bell Dropdown -->
-          <div class="relative">
-            <button @click="isNotificationsOpen = !isNotificationsOpen" class="min-h-[42px] min-w-[42px] bg-white border border-amber-200 text-stone-600 hover:text-amber-800 hover:bg-amber-50/50 p-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center relative focus:outline-none cursor-pointer" aria-label="การแจ้งเตือน">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
-              </svg>
-              <span v-if="notifications.filter(n => !n.isRead).length > 0" class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[9px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center border border-white tabular-nums">
-                {{ notifications.filter(n => !n.isRead).length }}
-              </span>
-            </button>
-            
-            <!-- Click-outside backdrop for notification dropdown -->
-            <div v-if="isNotificationsOpen" @click="isNotificationsOpen = false" class="fixed inset-0 z-[140]"></div>
-
-            <div v-if="isNotificationsOpen" class="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white border border-stone-200 rounded-xl shadow-2xl z-[150] p-4 text-left max-h-96 overflow-y-auto">
-              <div class="flex justify-between items-center gap-2 mb-3 pb-2 border-b border-stone-100">
-                <h3 class="font-black text-stone-800 text-sm flex items-center gap-1.5">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
-                  </svg>
-                  <span>การแจ้งเตือนล่าสุด</span>
-                </h3>
-                <div class="flex items-center gap-2.5">
-                  <button v-if="notifications.filter(n => !n.isRead).length > 0" @click="markAllNotificationsRead" class="text-xs font-bold text-amber-600 hover:underline cursor-pointer">อ่านทั้งหมด</button>
-                  <button v-if="notifications.length > 0" @click="clearAllNotifications" class="text-xs font-bold text-stone-400 hover:text-rose-600 transition-colors cursor-pointer">ล้างทั้งหมด</button>
-                </div>
-              </div>
-              <div v-if="notifications.length === 0" class="text-center py-6 text-stone-400 text-xs">ไม่มีการแจ้งเตือนใด ๆ</div>
-              <div v-else class="space-y-2">
-                <div v-for="n in notifications" :key="n.id" @click="markNotificationRead(n.id)" :class="n.isRead ? 'bg-stone-50/50' : 'bg-amber-50/60 border-l-2 border-amber-500'" class="p-2.5 rounded-lg border border-stone-100/80 transition-all cursor-pointer group">
-                  <div class="flex items-start justify-between gap-2">
-                    <h4 class="text-xs font-bold text-stone-800 flex items-center gap-1.5 flex-1 min-w-0">
-                      <span class="truncate">{{ n.title }}</span>
-                      <span v-if="!n.isRead" class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
-                    </h4>
-                    <button
-                      type="button"
-                      @click.stop="deleteNotification(n.id)"
-                      class="text-stone-300 hover:text-rose-600 text-[11px] font-bold px-1 rounded transition-colors shrink-0 cursor-pointer"
-                      title="ลบการแจ้งเตือนนี้"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  <p class="text-[11px] text-stone-500 mt-0.5 break-words">{{ n.message }}</p>
-                  <p class="text-[9px] text-stone-400 mt-1 tabular-nums">{{ new Date(n.createdAt).toLocaleDateString('th-TH', { hour: 'numeric', minute: 'numeric' }) }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <a 
-            href="/manual.html" 
-            target="_blank" 
-            class="min-h-[42px] bg-white hover:bg-stone-50 text-stone-700 hover:text-amber-900 font-bold px-3.5 py-2 rounded-xl border border-amber-200/90 transition-all text-xs sm:text-sm inline-flex items-center gap-2 shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-            title="เปิดอ่านคู่มือการใช้งานระบบ FlowSpace"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true">
-              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-            </svg>
-            <span class="hidden sm:inline">คู่มือใช้งาน</span>
-          </a>
-
-          <NuxtLink 
-            v-if="currentUser?.role === 'ADMIN'"
-            to="/admin" 
-            class="min-h-[42px] bg-amber-100/90 hover:bg-amber-200/90 text-amber-950 font-bold px-3.5 py-2 rounded-xl border border-amber-300 transition-all text-xs sm:text-sm inline-flex items-center gap-2 shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-            title="เปิดแผงควบคุมระบบ (Admin Portal)"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-            </svg>
-            <span class="hidden sm:inline">แผงควบคุม Admin</span>
-          </NuxtLink>
-
-          <!-- User Profile Chip -->
-          <div class="min-h-[42px] text-xs sm:text-sm font-bold text-stone-700 bg-[#f5ecdc] px-3 py-1.5 rounded-xl border border-amber-200/90 flex items-center gap-2">
-            <div class="w-6 h-6 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white text-xs font-black flex items-center justify-center uppercase shrink-0 shadow-xs" aria-hidden="true">
-              {{ (currentUser?.username || 'U').charAt(0) }}
-            </div>
-            <span class="max-w-[110px] sm:max-w-[150px] truncate">{{ currentUser?.username || 'User' }}</span>
-            <span v-if="currentUser?.role === 'ADMIN'" class="text-[10px] bg-amber-600 text-white font-extrabold px-1.5 py-0.5 rounded-md tracking-wide">
-              ADMIN
-            </span>
-          </div>
-
-          <!-- Logout Button -->
-          <button 
-            type="button"
-            @click="handleLogout" 
-            class="min-h-[42px] bg-white hover:bg-rose-50 text-stone-600 hover:text-rose-600 font-bold px-3.5 py-2 rounded-xl transition-all border border-stone-200/90 hover:border-rose-200 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500/30"
-            title="ออกจากระบบ"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" x2="9" y1="12" y2="12" />
-            </svg>
-            <span class="hidden md:inline">ออกจากระบบ</span>
-          </button>
-        </div>
-      </div>
-    </header>
-
     <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-3.5 sm:py-5 relative z-10">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 relative z-10">
       
       <!-- Hero Banner & Action Toolbar -->
       <div class="rounded-3xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-amber-200/80 dark:border-slate-800 p-4 sm:p-5 mb-3.5 sm:mb-4.5 shadow-lg shadow-amber-950/5 dark:shadow-black/30 relative overflow-hidden">
@@ -747,10 +609,15 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'auth', layout: 'workspace' })
+
+const {
+  projects: sharedProjects,
+  refreshProjects: refreshWorkspaceProjects
+} = useWorkspaceNav()
 
 const currentUser = ref(null)
-const projects = ref([])
+const projects = sharedProjects
 const isLoading = ref(true)
 
 // Search & Filter State
@@ -843,8 +710,7 @@ const fetchProjects = async () => {
   if (!currentUser.value) return
   isLoading.value = true
   try {
-    const response = await $fetch('/api/projects/list')
-    if (response.success) projects.value = response.projects
+    await refreshWorkspaceProjects()
   } catch (error) { console.error(error) }
   finally { isLoading.value = false }
 }
@@ -995,6 +861,7 @@ const handleJoinProject = async () => {
     })
     if (response.success) {
       closeJoinModal()
+      await refreshWorkspaceProjects()
       showToast(response.message, 'success')
       navigateTo(buildProjectUrl(response.projectId))
     }

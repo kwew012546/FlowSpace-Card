@@ -1,8 +1,18 @@
 // app/composables/useTheme.ts
-import { onMounted } from 'vue'
+import { onMounted, computed } from 'vue'
 
 export const useTheme = () => {
-  const theme = useState<'light' | 'dark'>('flowspace-theme', () => 'light')
+  // ใช้ Cookie เพื่อให้ Nuxt SSR อ่านค่าธีมได้ตรงกับ Client ลดอาการกระพริบ (FOUC / Hydration Mismatch)
+  const themeCookie = useCookie<'light' | 'dark'>('flowspace_theme', {
+    default: () => 'light',
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: 'lax',
+    path: '/'
+  })
+
+  const theme = useState<'light' | 'dark'>('flowspace-theme', () =>
+    themeCookie.value === 'dark' ? 'dark' : 'light'
+  )
 
   const applyThemeToDom = (mode: 'light' | 'dark') => {
     if (typeof document === 'undefined') return
@@ -18,6 +28,7 @@ export const useTheme = () => {
 
   const setTheme = (mode: 'light' | 'dark') => {
     theme.value = mode
+    themeCookie.value = mode
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('flowspace_theme', mode)
@@ -34,11 +45,16 @@ export const useTheme = () => {
   const initTheme = () => {
     if (typeof window === 'undefined') return
     try {
+      const cookieVal = themeCookie.value
       const saved = localStorage.getItem('flowspace_theme') as 'light' | 'dark' | null
-      if (saved === 'dark' || saved === 'light') {
+      if (cookieVal === 'dark' || cookieVal === 'light') {
+        theme.value = cookieVal
+      } else if (saved === 'dark' || saved === 'light') {
         theme.value = saved
+        themeCookie.value = saved
       } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
         theme.value = 'dark'
+        themeCookie.value = 'dark'
       } else {
         theme.value = 'light'
       }
