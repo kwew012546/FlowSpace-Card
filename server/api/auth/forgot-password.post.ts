@@ -57,12 +57,16 @@ export default defineEventHandler(async (event) => {
     const baseUrl = process.env.APP_URL ? process.env.APP_URL.replace(/\/$/, '') : `${protocol}://${host}`
     const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`
 
-    // แสดงลิงก์บน Console เสมอเพื่อการทดสอบในเครื่องและ Local Development
-    console.log('\n--- 🔑 [FLOWSPACE PASSWORD RESET] 🔑 ---')
-    console.log('Username:', user.username)
-    console.log('Email:', user.email)
-    console.log('Reset URL:', resetUrl)
-    console.log('----------------------------------------\n')
+    const isLocalDev = process.env.NODE_ENV !== 'production' && (host.includes('localhost') || host.includes('127.0.0.1'))
+
+    // แสดงลิงก์บน Console เฉพาะโหมดพัฒนาในเครื่องเท่านั้น
+    if (isLocalDev) {
+      console.log('\n--- 🔑 [FLOWSPACE PASSWORD RESET] 🔑 ---')
+      console.log('Username:', user.username)
+      console.log('Email:', user.email)
+      console.log('Reset URL:', resetUrl)
+      console.log('----------------------------------------\n')
+    }
 
     const emailSent = await sendTransactionalEmail({
       to: user.email,
@@ -87,14 +91,20 @@ export default defineEventHandler(async (event) => {
 </html>`
     })
 
-    const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1')
+    // SECURITY GUARD: ห้ามส่ง resetUrl กลับหน้าบ้านบน Production เด็ดขาด (ป้องกัน Account Takeover หาก SMTP ขัดข้อง)
+    if (!emailSent && !isLocalDev) {
+      throw createError({
+        statusCode: 503,
+        message: 'ระบบส่งอีเมลขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้งในอีกสักครู่'
+      })
+    }
 
     return {
       success: true,
       message: emailSent
         ? 'เราได้ส่งคำแนะนำและลิงก์สำหรับรีเซ็ตรหัสผ่านไปที่อีเมลของคุณเรียบร้อยแล้ว กรุณาตรวจสอบกล่องจดหมายของคุณ 📧'
         : 'ระบบได้สร้างลิงก์รีเซ็ตรหัสผ่านเรียบร้อยแล้ว (โหมดพัฒนาในเครื่อง ลิงก์ปรากฏบน Console) 💻',
-      resetUrl: (!emailSent || isLocalhost) ? resetUrl : undefined
+      resetUrl: (!emailSent && isLocalDev) ? resetUrl : undefined
     }
   } catch (error: any) {
     if (error.statusCode) throw error

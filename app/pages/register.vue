@@ -456,10 +456,29 @@ const handleResendVerification = async () => {
   }
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
 const handleRegister = async () => {
-  if (!username.value.trim() || !email.value.trim() || !password.value) {
+  const cleanName = username.value.trim()
+  const cleanEmail = email.value.trim().toLowerCase()
+  if (!cleanName || !cleanEmail || !password.value) {
     isSuccess.value = false
     message.value = 'กรุณากรอกข้อมูลให้ครบทุกช่อง'
+    return
+  }
+  if (cleanName.length < 2) {
+    isSuccess.value = false
+    message.value = 'ชื่อผู้ใช้งานต้องมีความยาวอย่างน้อย 2 ตัวอักษร'
+    return
+  }
+  if (!EMAIL_REGEX.test(cleanEmail)) {
+    isSuccess.value = false
+    message.value = 'รูปแบบอีเมลไม่ถูกต้อง กรุณากรอกอีเมลที่ใช้งานได้จริง เช่น name@example.com'
+    return
+  }
+  if (password.value.length < 6) {
+    isSuccess.value = false
+    message.value = 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร'
     return
   }
   isLoading.value = true
@@ -470,8 +489,8 @@ const handleRegister = async () => {
     const response = await $fetch('/api/auth/register', {
       method: 'POST',
       body: { 
-        username: username.value.trim(), 
-        email: email.value.trim(), 
+        username: cleanName, 
+        email: cleanEmail, 
         password: password.value,
         _fs_bot_honey_token: botTrap.value 
       }
