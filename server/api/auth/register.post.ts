@@ -1,5 +1,12 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
+import { z } from 'zod'
+
+const registerSchema = z.object({
+  username: z.string().trim().min(2, 'ชื่อผู้ใช้งานต้องมีความยาวอย่างน้อย 2 ตัวอักษร').max(50, 'ชื่อผู้ใช้งานต้องยาวไม่เกิน 50 ตัวอักษร'),
+  email: z.string().trim().toLowerCase().email('รูปแบบอีเมลไม่ถูกต้อง กรุณากรอกอีเมลที่ใช้งานได้จริง เช่น name@example.com'),
+  password: z.string().min(6, 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร').max(128, 'รหัสผ่านยาวเกินกำหนด')
+})
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
@@ -10,16 +17,16 @@ export default defineEventHandler(async (event) => {
   // 2. ป้องกัน Multi-IP Mass Bot Registration (จำกัดสูงสุด 20 บัญชี/นาที รวมทั้งระบบ)
   await checkGlobalRegisterLimit()
 
-  const { username, password } = body
-  const email = body.email ? String(body.email).trim().toLowerCase() : ''
-
-  // 1. Validation: ตรวจสอบว่าส่งค่ามาครบไหม
-  if (!email || !username || !password) {
+  // 3. Strict Validation: ตรวจรูปแบบอีเมล ชื่อผู้ใช้ และรหัสผ่านด้วย Zod
+  const parseResult = registerSchema.safeParse(body)
+  if (!parseResult.success) {
     throw createError({
       statusCode: 400,
-      message: 'กรุณากรอกข้อมูลให้ครบถ้วน (อีเมล, ชื่อผู้ใช้, รหัสผ่าน)'
+      message: parseResult.error.issues?.[0]?.message || 'กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้อง'
     })
   }
+
+  const { username, email, password } = parseResult.data
 
   try {
     // 2. ตรวจสอบว่าอีเมลนี้เคยสมัครไปหรือยัง
@@ -86,11 +93,15 @@ export default defineEventHandler(async (event) => {
     const baseUrl = process.env.APP_URL ? process.env.APP_URL.replace(/\/$/, '') : `${protocol}://${host}`
     const verifyUrl = `${baseUrl}/api/auth/verify-email?token=${verificationToken}`
 
-    // แสดงลิงก์บน System Console เสมอเพื่อการตรวจสอบ
-    console.log('\n--- 🌌 [FLOWSPACE EMAIL VERIFICATION] 🌌 ---')
-    console.log('Username:', newUser.username)
-    console.log('Verification URL:', verifyUrl)
-    console.log('---------------------------------------------\n')
+    const isLocalDev = process.env.NODE_ENV !== 'production' && (host.includes('localhost') || host.includes('127.0.0.1'))
+
+    // แสดงลิงก์บน Console เฉพาะโหมดพัฒนาในเครื่องเท่านั้น เพื่อป้องกันการรั่วไหลใน Production Logs
+    if (isLocalDev) {
+      console.log('\n--- 🌌 [FLOWSPACE EMAIL VERIFICATION] 🌌 ---')
+      console.log('Username:', newUser.username)
+      console.log('Verification URL:', verifyUrl)
+      console.log('---------------------------------------------\n')
+    }
 
     const emailSent = await sendTransactionalEmail({
       to: newUser.email,
@@ -115,12 +126,22 @@ export default defineEventHandler(async (event) => {
 </html>`
     })
 
+    // SECURITY GUARD: ห้ามส่ง verifyUrl กลับไปให้หน้าบ้านบน Production เด็ดขาด แม้การส่งอีเมลจะล้มเหลว
+    if (!emailSent && !isLocalDev) {
+      return {
+        success: true,
+        emailDeliveryFailed: true,
+        message: 'สร้างบัญชีแล้ว แต่ระบบส่งอีเมลยืนยันขัดข้องชั่วคราว กรุณาตรวจสอบอีเมลและกด "ส่งลิงก์ยืนยันใหม่อีกครั้ง"',
+        checkToken
+      }
+    }
+
     return {
       success: true,
       message: emailSent
         ? 'สมัครสมาชิกสำเร็จ! กรุณาตรวจสอบอีเมลของคุณเพื่อยืนยันการใช้งานบอร์ด 📧'
-        : 'สมัครสมาชิกสำเร็จ! (พัฒนาภายในเครื่อง) ลิงก์ยืนยันตัวตนแสดงใน Console เรียบร้อยแล้วครับ 💻',
-      verifyUrl: !emailSent ? verifyUrl : undefined,
+        : 'สมัครสมาชิกสำเร็จ! (โหมดพัฒนาในเครื่อง) ลิงก์ยืนยันตัวตนแสดงใน Console เรียบร้อยแล้วครับ 💻',
+      verifyUrl: (!emailSent && isLocalDev) ? verifyUrl : undefined,
       checkToken
     }
 

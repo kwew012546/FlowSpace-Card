@@ -177,8 +177,20 @@ const message = ref('')
 const isSuccess = ref(false)
 const devResetUrl = ref('')
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
 const handleForgotPassword = async () => {
-  if (!email.value.trim()) return
+  const cleanEmail = email.value.trim().toLowerCase()
+  if (!cleanEmail) {
+    isSuccess.value = false
+    message.value = 'กรุณากรอกอีเมลของคุณ'
+    return
+  }
+  if (!EMAIL_REGEX.test(cleanEmail)) {
+    isSuccess.value = false
+    message.value = 'รูปแบบอีเมลไม่ถูกต้อง กรุณากรอกอีเมลที่ใช้งานได้จริง เช่น name@example.com'
+    return
+  }
   isLoading.value = true
   message.value = ''
   isSuccess.value = false
@@ -188,7 +200,7 @@ const handleForgotPassword = async () => {
     const res = await $fetch('/api/auth/forgot-password', {
       method: 'POST',
       body: { 
-        email: email.value.trim(),
+        email: cleanEmail,
         _fs_bot_honey_token: botTrap.value 
       }
     })

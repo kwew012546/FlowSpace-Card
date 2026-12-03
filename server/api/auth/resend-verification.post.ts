@@ -1,4 +1,9 @@
 import jwt from 'jsonwebtoken'
+import { z } from 'zod'
+
+const resendSchema = z.object({
+  email: z.string().trim().toLowerCase().email('รูปแบบอีเมลไม่ถูกต้อง กรุณาระบุอีเมลที่ใช้งานได้จริง')
+})
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
@@ -6,14 +11,15 @@ export default defineEventHandler(async (event) => {
   // 1. ตรวจจับ Honeypot สกัดบอทอัตโนมัติ
   verifyHoneypot(body)
 
-  const email = body?.email ? String(body.email).trim().toLowerCase() : ''
-
-  if (!email) {
+  const parseResult = resendSchema.safeParse(body)
+  if (!parseResult.success) {
     throw createError({
       statusCode: 400,
-      message: 'กรุณาระบุอีเมล'
+      message: parseResult.error.issues?.[0]?.message || 'กรุณาระบุอีเมลให้ถูกต้อง'
     })
   }
+
+  const { email } = parseResult.data
 
   // 2. ป้องกัน Multi-IP / Distributed Email Bombing (จำกัดสูงสุด 3 ครั้งใน 15 นาทีต่ออีเมล)
   await checkEmailResendVerificationLimit(email)
@@ -79,11 +85,23 @@ export default defineEventHandler(async (event) => {
 </html>`
     })
 
+    const isLocalDev = process.env.NODE_ENV !== 'production' && (host.includes('localhost') || host.includes('127.0.0.1'))
+
+    // SECURITY GUARD: ห้ามส่ง verifyUrl กลับหน้าบ้านบน Production เด็ดขาด
+    if (!emailSent && !isLocalDev) {
+      throw createError({
+        statusCode: 503,
+        message: 'ระบบส่งอีเมลขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้งในอีกสักครู่'
+      })
+    }
+
     return {
       success: true,
-      message: 'ส่งลิงก์ยืนยันตัวตนรอบใหม่ไปยังอีเมลของคุณเรียบร้อยแล้ว 📧 (อย่าลืมตรวจสอบใน Junk/Spam)',
+      message: emailSent
+        ? 'ส่งลิงก์ยืนยันตัวตนรอบใหม่ไปยังอีเมลของคุณเรียบร้อยแล้ว 📧 (อย่าลืมตรวจสอบใน Junk/Spam)'
+        : 'สร้างลิงก์ยืนยันรอบใหม่แล้ว (โหมดพัฒนาในเครื่อง)',
       checkToken,
-      verifyUrl: !emailSent ? verifyUrl : undefined
+      verifyUrl: (!emailSent && isLocalDev) ? verifyUrl : undefined
     }
   } catch (error: any) {
     if (error.statusCode) throw error
