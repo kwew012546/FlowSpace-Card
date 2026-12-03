@@ -24,6 +24,12 @@ export default defineEventHandler(async (event) => {
           select: {
             username: true
           }
+        },
+        _count: {
+          select: {
+            tasks: true,
+            members: true
+          }
         }
       },
       orderBy: {
@@ -37,7 +43,9 @@ export default defineEventHandler(async (event) => {
       name: p.name,
       description: p.description,
       ownerName: p.owner.username,
-      isOwner: p.ownerId === Number(userId)
+      isOwner: p.ownerId === Number(userId),
+      taskCount: p._count.tasks,
+      memberCount: p._count.members
     }))
 
     return { success: true, projects }

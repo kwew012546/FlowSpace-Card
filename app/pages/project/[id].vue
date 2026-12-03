@@ -1,68 +1,19 @@
 <template>
-  <div class="h-screen h-[100dvh] max-h-[100dvh] bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-hidden bg-grid">
+  <div class="h-full min-h-0 flex-1 bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-hidden bg-grid">
     
     <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
       <div class="hidden sm:block absolute top-[-10%] left-[-10%] w-[320px] sm:w-[400px] h-[320px] sm:h-[400px] bg-amber-200/40 rounded-full blur-3xl"></div>
       <div class="hidden sm:block absolute bottom-[-10%] right-[-10%] w-[320px] sm:w-[400px] h-[320px] sm:h-[400px] bg-orange-200/30 rounded-full blur-3xl"></div>
     </div>
 
-    <!-- Top Admin Bar (Exclusive when Super Admin inspects OTHER users' boards) -->
-    <aside 
-      v-if="currentUser?.role === 'ADMIN' && projectOwnerId && projectOwnerId !== currentUser?.id" 
-      aria-label="Admin Control Bar"
-      :class="isAdminEditUnlocked ? 'from-rose-700 via-amber-700 to-amber-800' : 'from-amber-600 via-amber-700 to-amber-800'"
-      class="bg-gradient-to-r text-amber-50 px-3 sm:px-6 py-2 shadow-sm text-xs relative z-50 flex flex-wrap items-center justify-between gap-2 border-b border-amber-900/30 transition-all"
-    >
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="flex h-2 w-2 relative shrink-0">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" :class="isAdminEditUnlocked ? 'bg-rose-300' : 'bg-amber-200'"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2" :class="isAdminEditUnlocked ? 'bg-rose-400' : 'bg-amber-300'"></span>
-        </span>
-        <span class="font-black tracking-wide flex items-center gap-1.5 shrink-0">
-          <span>🛡️</span>
-          <span>{{ isAdminEditUnlocked ? 'โหมดผู้ดูแลระบบ (เปิดแก้ไขฉุกเฉิน)' : 'โหมดผู้ดูแลระบบ (ดูอย่างเดียว)' }}</span>
-        </span>
-        <span class="text-amber-300/60 hidden sm:inline">•</span>
-        <span class="text-amber-100 hidden sm:inline">
-          เจ้าของบอร์ด: <strong class="text-white font-bold">{{ projectOwnerUsername || 'กำลังโหลด...' }}</strong>
-        </span>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <!-- Read-Only vs Admin Override Toggle -->
-        <button
-          @click="toggleAdminEditMode"
-          :class="isAdminEditUnlocked 
-            ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-300/50' 
-            : 'bg-amber-950/50 hover:bg-amber-950/80 text-amber-100 border-amber-400/30'"
-          class="min-h-[36px] px-2.5 py-1 font-bold rounded-lg transition-all text-xs flex items-center gap-1 shadow-sm border cursor-pointer"
-          :title="isAdminEditUnlocked ? 'คลิกเพื่อกลับสู่โหมดดูอย่างเดียว (ป้องกันการเผลอแก้ไข)' : 'คลิกเพื่อปลดล็อกแก้ไขบอร์ดนี้ (ทุกการกระทำจะติดป้าย 🛡️ [ผู้ดูแลระบบ])'"
-        >
-          <span>{{ isAdminEditUnlocked ? '🔓' : '🔒' }}</span>
-          <span>{{ isAdminEditUnlocked ? 'เปิดโหมดแก้ไขอยู่ (คลิกเพื่อล็อก)' : 'โหมดดูอย่างเดียว (คลิกเพื่อแก้ไข)' }}</span>
-        </button>
-
-        <!-- Delete project shortcut for Admin -->
-        <button 
-          @click="isDeleteProjectModalOpen = true" 
-          class="min-h-[36px] px-2.5 py-1 bg-rose-600/90 hover:bg-rose-600 text-white font-bold rounded-lg transition-all text-xs flex items-center gap-1 shadow-sm border border-rose-400/40 cursor-pointer"
-          title="ลบโปรเจกต์นี้ในฐานะผู้ดูแลระบบ"
-        >
-          <span>🗑️</span>
-          <span>ลบโครงการนี้</span>
-        </button>
-
-        <!-- Back to Admin Portal link -->
-        <NuxtLink 
-          to="/admin" 
-          class="min-h-[36px] px-3 py-1 bg-white hover:bg-amber-50 text-amber-900 font-extrabold rounded-lg transition-all text-xs flex items-center gap-1 shadow-sm"
-          title="กลับสู่หน้าแผงควบคุมหลัก Admin Portal"
-        >
-          <span>⬅️</span>
-          <span>กลับหน้า Admin</span>
-        </NuxtLink>
-      </div>
-    </aside>
+    <!-- Top Admin Bar (Modular Component) -->
+    <ProjectAdminBar
+      :visible="Boolean(currentUser?.role === 'ADMIN' && projectOwnerId && projectOwnerId !== currentUser?.id)"
+      :is-admin-edit-unlocked="isAdminEditUnlocked"
+      :project-owner-username="projectOwnerUsername"
+      @toggle-edit="toggleAdminEditMode"
+      @request-delete="isDeleteProjectModalOpen = true"
+    />
 
     <header class="bg-[#fdfaf5]/95 backdrop-blur-md border-b border-amber-200/80 p-3 sm:p-4 shadow-sm sticky top-0 z-40">
       <div class="container mx-auto flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 sm:gap-4">
@@ -181,70 +132,6 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-start xl:justify-end gap-2 sm:gap-2.5 relative w-full xl:w-auto shrink-0">
-          <ThemeToggle />
-
-          <a 
-            href="/manual.html" 
-            target="_blank" 
-            class="min-h-[42px] bg-white border border-amber-200 text-stone-600 hover:text-amber-800 hover:bg-amber-50/50 px-3 py-2 rounded-xl transition-all shadow-sm flex items-center justify-center focus:outline-none text-xs font-bold gap-1.5"
-            title="เปิดอ่านคู่มือการใช้งานระบบ FlowSpace"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
-            </svg>
-            <span class="inline">คู่มือ</span>
-          </a>
-
-          <div class="relative">
-            <button @click="isNotificationsOpen = !isNotificationsOpen" class="min-h-[42px] min-w-[42px] bg-white border border-amber-200 text-stone-600 hover:text-amber-800 hover:bg-amber-50/50 p-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center relative focus:outline-none cursor-pointer" aria-label="การแจ้งเตือน">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
-              </svg>
-              <span v-if="notifications.filter(n => !n.isRead).length > 0" class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[9px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center border border-white tabular-nums">
-                {{ notifications.filter(n => !n.isRead).length }}
-              </span>
-            </button>
-            
-            <!-- Click-outside backdrop for notification dropdown -->
-            <div v-if="isNotificationsOpen" @click="isNotificationsOpen = false" class="fixed inset-0 z-[140]"></div>
-
-            <div v-if="isNotificationsOpen" class="absolute right-0 sm:right-auto sm:left-0 lg:left-auto lg:right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white border border-stone-200 rounded-xl shadow-2xl z-[150] p-4 text-left max-h-96 overflow-y-auto">
-              <div class="flex justify-between items-center gap-2 mb-3 pb-2 border-b border-stone-100">
-                <h3 class="font-black text-stone-800 text-sm flex items-center gap-1.5">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
-                  </svg>
-                  <span>การแจ้งเตือนล่าสุด</span>
-                </h3>
-                <div class="flex items-center gap-2.5">
-                  <button v-if="notifications.filter(n => !n.isRead).length > 0" @click="markAllNotificationsRead" class="text-xs font-bold text-amber-600 hover:underline cursor-pointer">อ่านทั้งหมด</button>
-                  <button v-if="notifications.length > 0" @click="clearAllNotifications" class="text-xs font-bold text-stone-400 hover:text-rose-600 transition-colors cursor-pointer">ล้างทั้งหมด</button>
-                </div>
-              </div>
-              <div v-if="notifications.length === 0" class="text-center py-6 text-stone-400 text-xs">ไม่มีการแจ้งเตือนใด ๆ</div>
-              <div v-else class="space-y-2">
-                <div v-for="n in notifications" :key="n.id" @click="markNotificationRead(n.id)" :class="n.isRead ? 'bg-stone-50/50' : 'bg-amber-50/60 border-l-2 border-amber-500'" class="p-2.5 rounded-lg border border-stone-100/80 transition-all cursor-pointer group">
-                  <div class="flex items-start justify-between gap-2">
-                    <h4 class="text-xs font-bold text-stone-800 flex items-center gap-1.5 flex-1 min-w-0">
-                      <span class="truncate">{{ n.title }}</span>
-                      <span v-if="!n.isRead" class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
-                    </h4>
-                    <button
-                      type="button"
-                      @click.stop="deleteNotification(n.id)"
-                      class="text-stone-300 hover:text-rose-600 text-[11px] font-bold px-1 rounded transition-colors shrink-0 cursor-pointer"
-                      title="ลบการแจ้งเตือนนี้"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  <p class="text-[11px] text-stone-500 mt-0.5 break-words">{{ n.message }}</p>
-                  <p class="text-[9px] text-stone-400 mt-1 tabular-nums">{{ new Date(n.createdAt).toLocaleDateString('th-TH', { hour: 'numeric', minute: 'numeric' }) }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
           <button v-if="hasPermission('MANAGE_PROJECT')" @click="openManageTeamModal" class="min-h-[42px] bg-gradient-to-r from-stone-700 to-stone-800 hover:from-stone-800 hover:to-stone-900 text-white font-bold px-3.5 sm:px-4 py-2 rounded-xl transition-all shadow-md text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
@@ -265,12 +152,6 @@
             <span>ลบโครงการ</span>
           </button>
 
-          <button @click="navigateTo('/dashboard')" class="min-h-[42px] bg-[#f3e9d7] hover:bg-[#ebdcc5] text-stone-700 font-bold px-3.5 sm:px-4 py-2 rounded-xl transition-all border border-amber-200 text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-            </svg>
-            <span>แดชบอร์ด</span>
-          </button>
           <button v-if="hasPermission('CREATE_TASK') && columns.length > 0" @click="openAddModal(columns[0]?.id)" class="min-h-[42px] bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold px-4 py-2 rounded-xl transition-all shadow-md text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
             <span>+ เพิ่มงานใหม่</span>
           </button>
@@ -279,7 +160,37 @@
       </div>
     </header>
 
-    <div class="bg-white/85 backdrop-blur-md border border-amber-200/60 rounded-xl p-3 sm:p-4 mt-3 sm:mt-5 mx-3 sm:mx-6 shadow-sm flex flex-wrap items-center justify-between gap-3 sm:gap-4 relative z-10">
+    <!-- Multi-View Switcher Bar (ClickUp-style: Overview | Board | List | Calendar) -->
+    <div class="bg-[#fdfaf5]/95 dark:bg-slate-900/90 border-b border-amber-200/70 dark:border-slate-800 px-3 sm:px-6 relative z-30 shrink-0">
+      <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-1 py-1.5" role="tablist" aria-label="มุมมองเวิร์กสเปซ">
+          <button
+            v-for="tab in viewTabs"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            :aria-selected="activeView === tab.id"
+            @click="switchProjectView(tab.id)"
+            class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer shrink-0"
+            :class="activeView === tab.id
+              ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/20'
+              : 'text-stone-600 dark:text-slate-300 hover:bg-amber-100/70 dark:hover:bg-slate-800 hover:text-stone-900 dark:hover:text-white'"
+          >
+            <span aria-hidden="true">{{ tab.icon }}</span>
+            <span>{{ tab.label }}</span>
+          </button>
+        </div>
+
+        <div class="hidden md:flex items-center gap-2 text-[11px] font-bold text-stone-400 shrink-0 tabular-nums">
+          <span>{{ tasks.length }} งาน</span>
+          <span>•</span>
+          <span>{{ columns.length }} คอลัมน์</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shared Search & Filter Bar (Shown on Board, List, Calendar) -->
+    <div v-if="activeView !== 'overview'" class="bg-white/85 backdrop-blur-md border border-amber-200/60 rounded-xl p-3 sm:p-4 mt-3 sm:mt-4 mx-3 sm:mx-6 shadow-sm flex flex-wrap items-center justify-between gap-3 sm:gap-4 relative z-10 shrink-0">
       <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
         <div class="relative w-full sm:w-auto">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -349,7 +260,19 @@
       </div>
     </div>
 
-    <main class="flex-1 min-h-0 p-3 sm:p-5 overflow-x-auto relative z-10 flex flex-col">
+    <!-- VIEW 1: Overview -->
+    <ProjectOverviewView
+      v-if="activeView === 'overview'"
+      :columns="columns"
+      :tasks="tasks"
+      :members="projectMembers"
+      :owner-id="projectOwnerId"
+      @open-task="openEditModal"
+      @switch-view="switchProjectView"
+    />
+
+    <!-- VIEW 2: Kanban Board (Original Drag & Drop) -->
+    <main v-else-if="activeView === 'board'" class="flex-1 min-h-0 p-3 sm:p-5 overflow-x-auto relative z-10 flex flex-col">
       <!-- Skeleton Shimmer while initial board data loads -->
       <div v-if="isLoadingBoard" class="flex gap-4 sm:gap-6 h-full items-start pb-4 min-w-max" aria-busy="true" aria-label="กำลังโหลดข้อมูลบอร์ดงาน">
         <div
@@ -414,7 +337,7 @@
       <div v-else class="flex gap-4 sm:gap-6 h-full items-start pb-2 min-w-max flex-1 min-h-0">
         
         <div
-          v-for="col in columns"
+          v-for="(col, colIdx) in columns"
           :key="col.id"
           data-testid="column-container"
           :draggable="hasPermission('MANAGE_PROJECT') && editingColumnId !== col.id"
@@ -423,8 +346,8 @@
           @drop="onDrop(col.id)"
           class="bg-[#fdfaf5]/95 border border-amber-200/80 rounded-2xl p-3.5 sm:p-4 shadow-md w-[85vw] sm:w-80 shrink-0 relative flex flex-col max-h-full transition-all overflow-hidden"
         >
-          <!-- Column Top Gradient Accent -->
-          <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 opacity-80" aria-hidden="true"></div>
+          <!-- Column Top Color Accent (Distinct per column) -->
+          <div class="absolute inset-x-0 top-0 h-1 opacity-90" :class="getColumnAccentClass(colIdx)" aria-hidden="true"></div>
           
           <div class="flex justify-between items-center mb-3 sm:mb-4 pt-1" :class="hasPermission('MANAGE_PROJECT') && editingColumnId !== col.id ? 'cursor-grab active:cursor-grabbing' : ''">
             <div class="flex-1 min-w-0">
@@ -443,7 +366,7 @@
               </div>
               <h2 v-else class="font-extrabold text-sm text-amber-900 flex items-center gap-1.5 truncate" :title="hasPermission('MANAGE_PROJECT') ? 'ลากหัวคอลัมน์เพื่อสลับตำแหน่ง' : col.title">
                 <span v-if="hasPermission('MANAGE_PROJECT')" class="text-stone-400 text-xs select-none" title="ลากเพื่อย้ายตำแหน่งคอลัมน์">⠿</span>
-                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="getColumnAccentClass(colIdx)"></span>
                 <span class="truncate">{{ col.title }}</span>
                 <span class="bg-[#f3e9d7] text-amber-950 text-[10px] px-2 py-0.5 rounded-full font-black tabular-nums shrink-0">
                   {{ getFilteredTasks(col.id).length }}
@@ -575,6 +498,31 @@
 
       </div>
     </main>
+
+    <!-- VIEW 3: List View (ClickUp Table + Inline Subtask Tree) -->
+    <ProjectListView
+      v-else-if="activeView === 'list'"
+      :columns="columns"
+      :get-tasks-for-column="getFilteredTasks"
+      :members="projectMembers"
+      :can-create="hasPermission('CREATE_TASK')"
+      :can-edit="hasPermission('CREATE_TASK')"
+      :can-move="hasPermission('MOVE_TASK')"
+      @open-task="openEditModal"
+      @add-task="openAddModal"
+      @inline-update="handleInlineTaskUpdate"
+      @toggle-subtask="handleInlineToggleSubtask"
+    />
+
+    <!-- VIEW 4: Calendar View (Month Grid + Unscheduled/Overdue Panel) -->
+    <ProjectCalendarView
+      v-else-if="activeView === 'calendar'"
+      :columns="columns"
+      :tasks="allFilteredTasks"
+      :can-edit="hasPermission('CREATE_TASK')"
+      @open-task="openEditModal"
+      @inline-update="handleInlineTaskUpdate"
+    />
 
     <div v-if="isModalOpen" @click.self="isModalOpen = false" class="fixed inset-0 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50">
       <div class="bg-[#fdfaf5] border border-amber-200/80 rounded-2xl w-full max-w-4xl max-h-[90dvh] flex flex-col shadow-2xl relative overflow-hidden">
@@ -1285,7 +1233,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'auth', layout: 'workspace' })
+
+const { refreshProjects: refreshSidebarProjects, refreshMyTaskCount: refreshSidebarTaskCount } = useWorkspaceNav()
 
 const route = useRoute()
 const projectId = parseProjectId(route.params.id)
@@ -1355,6 +1305,34 @@ const newLabelName = ref('')
 const newLabelColor = ref('#D4AF37')
 const labelToDeleteId = ref(null)
 let labelDeleteTimeout = null
+
+// [STATE มุมมอง Multi-View: Overview | Board | List | Calendar]
+const viewTabs = [
+  { id: 'overview', label: 'Overview', icon: '🧭' },
+  { id: 'board', label: 'Board', icon: '📋' },
+  { id: 'list', label: 'List', icon: '📝' },
+  { id: 'calendar', label: 'Calendar', icon: '📅' }
+]
+const initialViewParam = String(route.query.view || 'board').toLowerCase()
+const activeView = ref(['overview', 'board', 'list', 'calendar'].includes(initialViewParam) ? initialViewParam : 'board')
+
+const switchProjectView = (viewId) => {
+  if (!['overview', 'board', 'list', 'calendar'].includes(viewId)) return
+  activeView.value = viewId
+  // อัปเดต ?view= ด้วย replaceState เพื่อไม่ให้ Nuxt remount หน้าและตัด SSE (0ms instant switch!)
+  if (typeof window !== 'undefined') {
+    const url = new URL(window.location.href)
+    if (viewId === 'board') {
+      url.searchParams.delete('view')
+    } else {
+      url.searchParams.set('view', viewId)
+    }
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+  }
+}
+
+const columnAccentPalette = ['bg-stone-500', 'bg-amber-500', 'bg-violet-500', 'bg-sky-500', 'bg-emerald-500', 'bg-rose-500']
+const getColumnAccentClass = (idx) => columnAccentPalette[idx % columnAccentPalette.length]
 
 // [STATE ค้นหา & ฟิลเตอร์]
 const searchQuery = ref('')
@@ -1678,6 +1656,8 @@ const confirmLeaveProject = async () => {
   try {
     const res = await $fetch(`/api/projects/leave?projectId=${projectId}`, { method: 'DELETE' })
     if (res.success) {
+      await refreshSidebarProjects()
+      refreshSidebarTaskCount()
       navigateTo('/dashboard')
     }
   } catch (err) {
@@ -1691,6 +1671,8 @@ const confirmDeleteProject = async () => {
     const res = await $fetch(`/api/projects/delete?projectId=${projectId}`, { method: 'DELETE' })
     if (res.success) {
       showToast('ลบโครงการเรียบร้อยแล้ว 🗑️', 'success')
+      await refreshSidebarProjects()
+      refreshSidebarTaskCount()
       navigateTo('/dashboard')
     }
   } catch (err) {
@@ -1915,6 +1897,73 @@ const getFilteredTasks = (columnId) => {
   }
 
   return list
+}
+
+const allFilteredTasks = computed(() => {
+  let list = [...tasks.value]
+  if (searchQuery.value) {
+    const q = searchQuery.value.toLowerCase()
+    list = list.filter(t => t.title.toLowerCase().includes(q) || (t.description && t.description.toLowerCase().includes(q)))
+  }
+  if (filterAssigneeId.value) {
+    list = list.filter(t => t.assigneeId === Number(filterAssigneeId.value))
+  }
+  if (filterPriority.value) {
+    list = list.filter(t => t.priority === filterPriority.value)
+  }
+  if (filterLabelId.value) {
+    list = list.filter(t => t.labels && t.labels.some(l => l.id === Number(filterLabelId.value)))
+  }
+  return list
+})
+
+// --- แก้ไขการ์ดแบบ Inline จาก List View & Calendar View (Optimistic UI) ---
+const handleInlineTaskUpdate = async ({ taskId, patch }) => {
+  const idx = tasks.value.findIndex(t => t.id === taskId)
+  if (idx === -1) return
+
+  const backup = tasks.value.map(t => ({ ...t }))
+  const target = { ...tasks.value[idx], ...patch }
+  if ('assigneeId' in patch) {
+    const matchedMember = projectMembers.value.find(m => m.user?.id === patch.assigneeId)
+    target.assignee = matchedMember ? matchedMember.user : null
+  }
+  tasks.value.splice(idx, 1, target)
+  lastLocalMutationAt = Date.now()
+
+  try {
+    await $fetch('/api/tasks', {
+      method: 'PUT',
+      body: { id: taskId, ...patch }
+    })
+    if ('assigneeId' in patch) {
+      refreshSidebarTaskCount()
+    }
+  } catch (err) {
+    tasks.value = backup
+    showToast(getApiErrorMessage(err, 'ไม่สามารถอัปเดตการ์ดงานได้ ❌'), 'error')
+  }
+}
+
+const handleInlineToggleSubtask = async ({ taskId, subtaskId, isCompleted }) => {
+  const task = tasks.value.find(t => t.id === taskId)
+  if (!task || !Array.isArray(task.subtasks)) return
+  const sub = task.subtasks.find(s => s.id === subtaskId)
+  if (!sub) return
+
+  const prev = sub.isCompleted
+  sub.isCompleted = isCompleted
+  lastLocalMutationAt = Date.now()
+
+  try {
+    await $fetch('/api/tasks/subtasks', {
+      method: 'PUT',
+      body: { id: subtaskId, isCompleted }
+    })
+  } catch (err) {
+    sub.isCompleted = prev
+    showToast(getApiErrorMessage(err, 'ไม่สามารถอัปเดตงานย่อยได้ ❌'), 'error')
+  }
 }
 
 // --- ฟังก์ชันดึงรายชื่อทีมงาน และข้อมูลยศ ---
@@ -2203,6 +2252,7 @@ const saveProjectName = async () => {
     if (response.success) {
       projectName.value = response.project.name
       syncProjectUrlSlug(response.project.name)
+      refreshSidebarProjects()
       isEditingProjectName.value = false
     }
   } catch (error) { 

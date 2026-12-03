@@ -1,6 +1,6 @@
 <!-- app/pages/admin.vue -->
 <template>
-  <div class="min-h-screen min-h-[100dvh] bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-x-hidden bg-grid">
+  <div class="min-h-full bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-x-hidden bg-grid">
     
     <!-- Background ambient lighting (Reduced GPU load on mobile) -->
     <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -11,38 +11,24 @@
     <!-- Header -->
     <header class="sticky top-0 z-30 bg-[#fdfaf5]/90 backdrop-blur-md border-b border-amber-200/80 px-4 py-3 shadow-xs">
       <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
-        <div class="flex items-center gap-3">
-          <NuxtLink 
-            to="/dashboard"
-            class="min-h-[44px] px-3.5 py-2 bg-white hover:bg-stone-50 text-stone-700 hover:text-amber-900 font-bold rounded-xl text-xs sm:text-sm transition-all border border-amber-200/90 shadow-2xs inline-flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-            title="กลับสู่หน้าแดชบอร์ด"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
-              <path d="m15 18-6-6 6-6" />
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shadow-sm shadow-amber-600/20 shrink-0" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
             </svg>
-            <span class="hidden sm:inline">แดชบอร์ด</span>
-          </NuxtLink>
-
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shadow-sm shadow-amber-600/20 shrink-0" aria-hidden="true">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-              </svg>
-            </div>
-            <div>
-              <h1 class="text-base sm:text-xl font-black text-stone-800 tracking-tight leading-none">
-                FlowSpace Admin
-              </h1>
-              <p class="text-[11px] text-stone-400 font-semibold mt-0.5 hidden sm:block">
-                ศูนย์ควบคุมระบบและจัดการผู้ใช้งาน
-              </p>
-            </div>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-xl font-black text-stone-800 tracking-tight leading-none">
+              FlowSpace Admin
+            </h1>
+            <p class="text-[11px] text-stone-400 font-semibold mt-0.5 hidden sm:block">
+              ศูนย์ควบคุมระบบและจัดการผู้ใช้งาน
+            </p>
           </div>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3">
-          <ThemeToggle :showLabel="true" />
-          <div class="min-h-[44px] text-xs sm:text-sm font-bold text-stone-700 bg-[#f5ecdc] px-3 py-1.5 rounded-xl border border-amber-300/90 flex items-center gap-2 shadow-2xs">
+          <div class="min-h-[40px] text-xs sm:text-sm font-bold text-stone-700 bg-[#f5ecdc] px-3 py-1.5 rounded-xl border border-amber-300/90 flex items-center gap-2 shadow-2xs">
             <div class="w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-black flex items-center justify-center uppercase shrink-0" aria-hidden="true">
               {{ (currentAdmin?.username || 'A').charAt(0) }}
             </div>
@@ -1109,7 +1095,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
 definePageMeta({
-  middleware: 'admin'
+  middleware: 'admin',
+  layout: 'workspace'
 })
 
 const { showToast } = useToast()
