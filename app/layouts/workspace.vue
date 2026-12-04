@@ -213,6 +213,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { clearStoredUser } from '~/utils/authStorage'
 
 const {
   isMobileDrawerOpen,

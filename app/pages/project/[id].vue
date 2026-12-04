@@ -1278,6 +1278,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { getStoredUserRaw, setStoredUser, clearStoredUser } from '~/utils/authStorage'
+
 definePageMeta({ middleware: 'auth', layout: 'workspace' })
 
 const { refreshProjects: refreshSidebarProjects, refreshMyTaskCount: refreshSidebarTaskCount } = useWorkspaceNav()
@@ -2312,9 +2314,12 @@ onMounted(async () => {
       return
     }
   } catch (err) {
-    clearStoredUser()
-    navigateTo('/login')
-    return
+    const status = err?.statusCode || err?.response?.status
+    if (status === 401) {
+      clearStoredUser()
+      navigateTo('/login')
+      return
+    }
   }
 
   // 2. ดึงข้อมูลส่วนประกอบของบอร์ดพร้อมกันในครั้งเดียว (Parallel Fetching)

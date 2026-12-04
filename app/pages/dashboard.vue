@@ -609,6 +609,8 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
+import { getStoredUserRaw, setStoredUser, clearStoredUser } from '~/utils/authStorage'
+
 definePageMeta({ middleware: 'auth', layout: 'workspace' })
 
 const {
@@ -759,8 +761,11 @@ onMounted(async () => {
       fetchNotifications()
     }
   } catch (error) {
-    clearStoredUser()
-    navigateTo('/login')
+    const status = error?.statusCode || error?.response?.status
+    if (status === 401) {
+      clearStoredUser()
+      navigateTo('/login')
+    }
   }
 })
 
@@ -897,7 +902,7 @@ const confirmLogout = async () => {
   try {
     await $fetch('/api/auth/logout', { method: 'POST' })
   } catch (e) {}
-  localStorage.removeItem('user')
+  clearStoredUser()
   navigateTo('/login')
 }
 </script>

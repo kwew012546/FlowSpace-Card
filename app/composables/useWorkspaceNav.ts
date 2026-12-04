@@ -1,6 +1,7 @@
 // app/composables/useWorkspaceNav.ts
 // ศูนย์กลาง State ของ Workspace Layout & Single Unified Sidebar
 // แชร์ข้อมูล User, Spaces (Projects), Inbox Notifications และสถานะ Sidebar ข้ามทุกหน้าแบบ Reactive
+import { getStoredUserRaw, setStoredUser, clearStoredUser } from '~/utils/authStorage'
 
 export interface WorkspaceUser {
   id: number

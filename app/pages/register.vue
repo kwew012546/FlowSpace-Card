@@ -376,6 +376,7 @@
 
 <script setup>
 import { ref, onUnmounted } from 'vue'
+import { setStoredUser } from '~/utils/authStorage'
 
 definePageMeta({
   middleware: 'auth'
@@ -421,7 +422,7 @@ const startPolling = () => {
         if (pollTimer) clearInterval(pollTimer)
         pollTimer = null
         isVerifiedComplete.value = true
-        localStorage.setItem('user', JSON.stringify(res.user))
+        setStoredUser(res.user)
         setTimeout(() => {
           navigateTo('/dashboard')
         }, 1000)

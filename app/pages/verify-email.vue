@@ -129,6 +129,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { getStoredUserRaw, setStoredUser } from '~/utils/authStorage'
 
 const route = useRoute()
 const status = computed(() => route.query.status)
@@ -188,7 +189,7 @@ const hydrateSessionUser = async () => {
   try {
     const res = await $fetch('/api/auth/me')
     if (res?.success && res.user) {
-      localStorage.setItem('user', JSON.stringify(res.user))
+      setStoredUser(res.user)
       return true
     }
   } catch (e) {}
@@ -202,7 +203,7 @@ const goToDashboard = async () => {
   }
   if (hydrateSessionPromise) {
     await hydrateSessionPromise
-  } else if (!localStorage.getItem('user')) {
+  } else if (!getStoredUserRaw()) {
     await hydrateSessionUser()
   }
   navigateTo('/dashboard')
