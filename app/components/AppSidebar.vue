@@ -165,12 +165,14 @@
 
       <!-- Inbox -->
       <NuxtLink
+        v-if="prefs.showInbox"
         to="/inbox"
         @click="isMobileDrawerOpen = false"
         :title="unreadNotificationCount > 0 ? `กล่องแจ้งเตือน (ยังไม่อ่าน ${unreadNotificationCount})` : 'กล่องแจ้งเตือน (Inbox)'"
-        class="min-h-[40px] rounded-xl text-xs font-bold flex items-center transition-all relative"
+        class="rounded-xl text-xs font-bold flex items-center transition-all relative"
         :class="[
-          isSidebarCollapsed ? 'px-2.5 py-2 justify-between gap-2 lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'px-2.5 py-2 justify-between gap-2',
+          prefs.compactMode ? 'min-h-[34px] py-1.5' : 'min-h-[40px] py-2',
+          isSidebarCollapsed ? 'px-2.5 justify-between gap-2 lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'px-2.5 justify-between gap-2',
           isRouteActive('/inbox')
             ? 'bg-amber-100/90 dark:bg-amber-500/15 text-amber-950 dark:text-amber-300 shadow-2xs'
             : 'text-stone-600 dark:text-slate-300 hover:bg-amber-50/80 dark:hover:bg-slate-800/80 hover:text-stone-900 dark:hover:text-white'
@@ -201,12 +203,14 @@
 
       <!-- My Tasks -->
       <NuxtLink
+        v-if="prefs.showMyTasks"
         to="/my-tasks"
         @click="isMobileDrawerOpen = false"
         :title="myTaskCount > 0 ? `งานของฉัน (${myTaskCount} งาน)` : 'งานของฉัน (My Tasks)'"
-        class="min-h-[40px] rounded-xl text-xs font-bold flex items-center transition-all relative"
+        class="rounded-xl text-xs font-bold flex items-center transition-all relative"
         :class="[
-          isSidebarCollapsed ? 'px-2.5 py-2 justify-between gap-2 lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'px-2.5 py-2 justify-between gap-2',
+          prefs.compactMode ? 'min-h-[34px] py-1.5' : 'min-h-[40px] py-2',
+          isSidebarCollapsed ? 'px-2.5 justify-between gap-2 lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'px-2.5 justify-between gap-2',
           isRouteActive('/my-tasks')
             ? 'bg-amber-100/90 dark:bg-amber-500/15 text-amber-950 dark:text-amber-300 shadow-2xs'
             : 'text-stone-600 dark:text-slate-300 hover:bg-amber-50/80 dark:hover:bg-slate-800/80 hover:text-stone-900 dark:hover:text-white'
@@ -238,6 +242,7 @@
       class="flex-1 min-h-0 flex flex-col pt-2.5 pb-2 overflow-hidden"
       :class="isSidebarCollapsed ? 'px-2.5 lg:px-2' : 'px-2.5'"
     >
+      <template v-if="prefs.showSpaces">
       <div
         class="flex items-center gap-1 pb-1.5 shrink-0"
         :class="isSidebarCollapsed ? 'justify-between px-2.5 lg:justify-center lg:px-0' : 'justify-between px-2.5'"
@@ -344,6 +349,7 @@
           </span>
         </NuxtLink>
       </div>
+      </template>
     </div>
 
     <!-- ==========================================
@@ -373,7 +379,7 @@
         <span class="truncate" :class="isSidebarCollapsed ? 'lg:hidden' : ''">แผงควบคุม Admin</span>
       </NuxtLink>
 
-      <!-- Utility Row: Manual + ThemeToggle -->
+      <!-- Utility Row: Manual + Customize Sidebar + ThemeToggle -->
       <div
         class="flex items-center gap-1.5"
         :class="isSidebarCollapsed ? 'lg:flex-col lg:gap-1.5' : ''"
@@ -390,6 +396,19 @@
           </svg>
           <span class="truncate" :class="isSidebarCollapsed ? 'lg:hidden' : ''">คู่มือระบบ</span>
         </a>
+        <button
+          type="button"
+          data-testid="customize-sidebar-btn"
+          @click="openCustomizeSidebar"
+          class="min-h-[38px] min-w-[38px] rounded-xl bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 border border-amber-200/70 dark:border-slate-700/80 text-stone-600 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
+          :class="isSidebarCollapsed ? 'lg:w-10 lg:h-10' : ''"
+          title="ปรับแต่งแถบข้างและธีม"
+          aria-label="ปรับแต่งแถบข้างและธีม"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+          </svg>
+        </button>
         <ThemeToggle
           :class="isSidebarCollapsed ? '!min-h-[38px] !min-w-[38px] lg:!w-10 lg:!h-10 !px-2 !py-1.5' : '!min-h-[38px] !min-w-[38px] !px-2 !py-1.5'"
         />
@@ -489,6 +508,8 @@ const {
   getSpaceBadgeClass
 } = useWorkspaceNav()
 
+const { prefs, isCustomizeSidebarOpen } = useWorkspacePrefs()
+
 const isSpacesExpanded = ref(true)
 const isAddMenuOpen = ref(false)
 const addBtnRef = ref<HTMLElement | null>(null)
@@ -521,6 +542,11 @@ const toggleAddMenu = () => {
 const openSearch = () => {
   isMobileDrawerOpen.value = false
   isCommandSearchOpen.value = true
+}
+
+const openCustomizeSidebar = () => {
+  isMobileDrawerOpen.value = false
+  isCustomizeSidebarOpen.value = true
 }
 
 const triggerQuickCreate = () => {

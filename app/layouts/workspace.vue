@@ -63,6 +63,9 @@
     <!-- Global Command Search (Ctrl+K) -->
     <CommandSearch />
 
+    <!-- Global Customize Sidebar & Theme Modal -->
+    <CustomizeSidebarModal />
+
     <!-- Global Quick Create Project Modal (Triggered from Sidebar +) -->
     <div
       v-if="isQuickCreateModalOpen"
@@ -226,6 +229,8 @@ const {
   resetWorkspaceNav
 } = useWorkspaceNav()
 
+const { isCustomizeSidebarOpen } = useWorkspacePrefs()
+
 const quickCreateName = ref('')
 const quickCreateDesc = ref('')
 const quickCreateError = ref('')
@@ -315,6 +320,7 @@ const handleGlobalShortcut = (e: KeyboardEvent) => {
     return
   }
   if (e.key === 'Escape') {
+    if (isCustomizeSidebarOpen.value) isCustomizeSidebarOpen.value = false
     if (isQuickCreateModalOpen.value) closeQuickCreate()
     if (isQuickJoinModalOpen.value) closeQuickJoin()
     if (isLogoutModalOpen.value) isLogoutModalOpen.value = false

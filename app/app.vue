@@ -5,7 +5,19 @@
 </template>
 
 <script setup>
-const { initTheme } = useTheme()
+import { computed, onMounted } from 'vue'
+
+const { theme, initTheme } = useTheme()
+const { prefs } = useWorkspacePrefs()
+
+useHead({
+  htmlAttrs: {
+    class: computed(() => (theme.value === 'dark' ? 'dark' : '')),
+    'data-accent': computed(() => prefs.value.accent || 'amber'),
+    'data-compact': computed(() => (prefs.value.compactMode ? 'true' : undefined))
+  }
+})
+
 onMounted(() => {
   initTheme()
 })
@@ -256,5 +268,98 @@ html.dark .hover\:bg-amber-50\/60:hover {
 }
 html.dark ::-webkit-scrollbar-thumb {
   background: rgba(71, 85, 105, 0.6);
+}
+
+/* ==========================================================================
+   Dynamic Workspace Accent Color Engine (amber | indigo | emerald | rose)
+   Applies smoothly across Light & Dark Mode via html[data-accent="..."]
+   ========================================================================== */
+html[data-accent="indigo"] {
+  --fs-accent-500: #6366f1;
+  --fs-accent-600: #4f46e5;
+  --fs-accent-soft-bg: rgba(99, 102, 241, 0.14);
+  --fs-accent-soft-text: #312e81;
+  --fs-accent-dark-text: #a5b4fc;
+  --fs-accent-border: rgba(99, 102, 241, 0.42);
+}
+
+html[data-accent="emerald"] {
+  --fs-accent-500: #10b981;
+  --fs-accent-600: #059669;
+  --fs-accent-soft-bg: rgba(16, 185, 129, 0.14);
+  --fs-accent-soft-text: #064e3b;
+  --fs-accent-dark-text: #6ee7b7;
+  --fs-accent-border: rgba(16, 185, 129, 0.42);
+}
+
+html[data-accent="rose"] {
+  --fs-accent-500: #f43f5e;
+  --fs-accent-600: #e11d48;
+  --fs-accent-soft-bg: rgba(244, 63, 94, 0.14);
+  --fs-accent-soft-text: #881337;
+  --fs-accent-dark-text: #fda4af;
+  --fs-accent-border: rgba(244, 63, 94, 0.42);
+}
+
+html[data-accent="indigo"] .fs-sidebar a.bg-amber-100\/90,
+html[data-accent="emerald"] .fs-sidebar a.bg-amber-100\/90,
+html[data-accent="rose"] .fs-sidebar a.bg-amber-100\/90 {
+  background-color: var(--fs-accent-soft-bg) !important;
+  color: var(--fs-accent-soft-text) !important;
+  border-color: var(--fs-accent-border) !important;
+}
+
+html.dark[data-accent="indigo"] .fs-sidebar a.bg-amber-100\/90,
+html.dark[data-accent="emerald"] .fs-sidebar a.bg-amber-100\/90,
+html.dark[data-accent="rose"] .fs-sidebar a.bg-amber-100\/90 {
+  color: var(--fs-accent-dark-text) !important;
+}
+
+html[data-accent="indigo"] .bg-amber-500,
+html[data-accent="emerald"] .bg-amber-500,
+html[data-accent="rose"] .bg-amber-500,
+html[data-accent="indigo"] .bg-amber-600,
+html[data-accent="emerald"] .bg-amber-600,
+html[data-accent="rose"] .bg-amber-600 {
+  background-color: var(--fs-accent-500) !important;
+}
+
+html[data-accent="indigo"] .hover\:bg-amber-600:hover,
+html[data-accent="emerald"] .hover\:bg-amber-600:hover,
+html[data-accent="rose"] .hover\:bg-amber-600:hover,
+html[data-accent="indigo"] .hover\:bg-amber-700:hover,
+html[data-accent="emerald"] .hover\:bg-amber-700:hover,
+html[data-accent="rose"] .hover\:bg-amber-700:hover {
+  background-color: var(--fs-accent-600) !important;
+}
+
+html[data-accent="indigo"] .from-amber-500.to-orange-500,
+html[data-accent="emerald"] .from-amber-500.to-orange-500,
+html[data-accent="rose"] .from-amber-500.to-orange-500,
+html[data-accent="indigo"] .from-amber-500.to-orange-600,
+html[data-accent="emerald"] .from-amber-500.to-orange-600,
+html[data-accent="rose"] .from-amber-500.to-orange-600 {
+  background-image: linear-gradient(135deg, var(--fs-accent-500), var(--fs-accent-600)) !important;
+}
+
+html[data-accent="indigo"] .text-amber-600,
+html[data-accent="emerald"] .text-amber-600,
+html[data-accent="rose"] .text-amber-600,
+html[data-accent="indigo"] .text-amber-700,
+html[data-accent="emerald"] .text-amber-700,
+html[data-accent="rose"] .text-amber-700 {
+  color: var(--fs-accent-600) !important;
+}
+
+html.dark[data-accent="indigo"] .text-amber-600,
+html.dark[data-accent="emerald"] .text-amber-600,
+html.dark[data-accent="rose"] .text-amber-600,
+html.dark[data-accent="indigo"] .text-amber-700,
+html.dark[data-accent="emerald"] .text-amber-700,
+html.dark[data-accent="rose"] .text-amber-700,
+html.dark[data-accent="indigo"] .text-amber-400,
+html.dark[data-accent="emerald"] .text-amber-400,
+html.dark[data-accent="rose"] .text-amber-400 {
+  color: var(--fs-accent-dark-text) !important;
 }
 </style>

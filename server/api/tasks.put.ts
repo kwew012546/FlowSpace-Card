@@ -8,7 +8,7 @@ const updateTaskSchema = z.object({
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional(),
   title: z.string().min(1, 'หัวข้องานต้องไม่ว่างเปล่า').max(150, 'หัวข้องานต้องยาวไม่เกิน 150 ตัวอักษร').optional(),
   description: z.string().max(1000, 'รายละเอียดงานยาวเกินไป').nullable().optional(),
-  assigneeId: z.union([z.number(), z.string()]).nullable().optional().transform((val) => val ? Number(val) : null),
+  assigneeId: z.union([z.number(), z.string()]).nullable().optional().transform((val) => (val === undefined ? undefined : (val ? Number(val) : null))),
   dueDate: z.string().nullable().optional(),
   labelIds: z.array(z.number()).optional()
 })
@@ -196,10 +196,14 @@ export default defineEventHandler(async (event) => {
         prisma.notification.create({
           data: {
             userId: assigneeId,
+            type: 'ASSIGNED',
+            projectId: existingTask.projectId,
+            taskId: updatedTask.id,
+            link: buildProjectPath(existingTask.projectId, updatedTask.id),
             title: 'ได้รับมอบหมายงานใหม่ 👤',
             message: `คุณได้รับมอบหมายงาน "${title || existingTask.title}"`
           }
-        })
+        }).catch(() => {})
       )
     }
 

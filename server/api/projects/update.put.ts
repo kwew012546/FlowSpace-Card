@@ -1,37 +1,45 @@
 // server/api/projects/update.put.ts
+import { z } from 'zod'
+
+const updateProjectSchema = z.object({
+  id: z.union([z.number(), z.string()])
+    .transform(Number)
+    .refine(n => Number.isInteger(n) && n > 0, 'รหัสโปรเจกต์ไม่ถูกต้อง'),
+  name: z.string()
+    .trim()
+    .min(1, 'กรุณาระบุชื่อโปรเจกต์')
+    .max(50, 'ชื่อโปรเจกต์ต้องมีความยาวไม่เกิน 50 ตัวอักษร')
+    .optional(),
+  description: z.string()
+    .trim()
+    .max(500, 'รายละเอียดโปรเจกต์ต้องมีความยาวไม่เกิน 500 ตัวอักษร')
+    .nullable()
+    .optional()
+}).refine(data => data.name !== undefined || data.description !== undefined, {
+  message: 'กรุณาระบุข้อมูลที่ต้องการแก้ไข'
+})
+
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const { id, name, description } = body
   if (!event.context.auth?.user) {
     throw createError({ statusCode: 401, message: 'กรุณาเข้าสู่ระบบ' })
   }
   const userIdToUse = event.context.auth.user.id
 
-  if (!id || !name || !name.trim()) {
+  const body = await readBody(event)
+  const parseResult = updateProjectSchema.safeParse(body)
+  if (!parseResult.success) {
     throw createError({
       statusCode: 400,
-      message: 'กรุณาระบุข้อมูลให้ครบถ้วน (id และ name)'
+      message: parseResult.error.issues?.[0]?.message || parseResult.error.message
     })
   }
 
-  if (name.trim().length > 50) {
-    throw createError({
-      statusCode: 400,
-      message: 'ชื่อโปรเจกต์ต้องมีความยาวไม่เกิน 50 ตัวอักษร'
-    })
-  }
-
-  if (description && description.trim().length > 500) {
-    throw createError({
-      statusCode: 400,
-      message: 'รายละเอียดโปรเจกต์ต้องมีความยาวไม่เกิน 500 ตัวอักษร'
-    })
-  }
+  const { id, name, description } = parseResult.data
 
   try {
     // 1. ตรวจสอบว่าโปรเจกต์มีอยู่จริง
     const project = await prisma.project.findUnique({
-      where: { id: Number(id) }
+      where: { id }
     })
 
     if (!project) {
@@ -42,7 +50,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // ตรวจสอบสิทธิ์โดยใช้ระบบยศร่วมกับความเจ้าของโปรเจกต์
-    const hasPerm = await checkPermission(userIdToUse, Number(id), 'MANAGE_PROJECT')
+    const hasPerm = await checkPermission(userIdToUse, id, 'MANAGE_PROJECT')
     if (!hasPerm) {
       throw createError({
         statusCode: 403,
@@ -50,17 +58,22 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // 2. อัปเดตข้อมูลโปรเจกต์
+    // 2. อัปเดตข้อมูลโปรเจกต์ (คง description เดิมไว้เมื่อไม่ได้ส่งมาใน payload)
+    const updateData: { name?: string; description?: string | null } = {}
+    if (name !== undefined) {
+      updateData.name = name
+    }
+    if (description !== undefined) {
+      updateData.description = description && description.length > 0 ? description : null
+    }
+
     const updatedProject = await prisma.project.update({
-      where: { id: Number(id) },
-      data: {
-        name: name.trim(),
-        description: description ? description.trim() : null
-      }
+      where: { id },
+      data: updateData
     })
 
     // บรอดแคสต์สัญญาณ Real-time เพื่อให้ทุกคนในโปรเจกต์เห็นชื่อโปรเจกต์ที่อัปเดตทันที
-    broadcastProjectUpdate(Number(id), 'TEAM_UPDATED')
+    broadcastProjectUpdate(id, 'TEAM_UPDATED')
 
     return {
       success: true,
@@ -68,6 +81,7 @@ export default defineEventHandler(async (event) => {
       project: updatedProject
     }
   } catch (error: any) {
+    if (error.statusCode) throw error
     console.error('Update Project Error:', error)
     throw createError({
       statusCode: error.statusCode || 500,

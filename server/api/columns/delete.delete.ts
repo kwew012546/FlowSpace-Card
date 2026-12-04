@@ -26,6 +26,17 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, message: 'คุณไม่มีสิทธิ์ในการจัดการคอลัมน์ของโปรเจกต์นี้ ❌' })
   }
 
+  // ป้องกันบอร์ดเหลือ 0 คอลัมน์ (Zero-Column Guard)
+  const totalColumns = await prisma.column.count({
+    where: { projectId: column.projectId }
+  })
+  if (totalColumns <= 1) {
+    throw createError({
+      statusCode: 400,
+      message: 'ไม่สามารถลบคอลัมน์สุดท้ายของบอร์ดได้ ต้องมีอย่างน้อย 1 คอลัมน์ ❌'
+    })
+  }
+
   // ตรวจสอบว่ายังมีงานค้างอยู่ในคอลัมน์หรือไม่
   const tasksCount = await prisma.task.count({
     where: { columnId: id }

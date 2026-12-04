@@ -21,6 +21,10 @@ export interface WorkspaceProjectItem {
 
 export interface WorkspaceNotificationItem {
   id: number
+  type?: string
+  projectId?: number | null
+  taskId?: number | null
+  link?: string | null
   title: string
   message: string
   isRead: boolean

@@ -247,6 +247,10 @@ model Attachment {
 model Notification {
   id        Int      @id @default(autoincrement())
   userId    Int
+  type      String   @default("SYSTEM") // "MENTION" | "ASSIGNED" | "TEAM" | "ADMIN_OVERRIDE" | "SYSTEM"
+  projectId Int?
+  taskId    Int?
+  link      String?
   title     String
   message   String
   isRead    Boolean  @default(false)
@@ -256,4 +260,6 @@ model Notification {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, isRead])
+  @@index([projectId])
 }

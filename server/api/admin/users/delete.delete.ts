@@ -157,6 +157,10 @@ export default defineEventHandler(async (event) => {
         await tx.notification.create({
           data: {
             userId: item.newOwnerId,
+            type: 'TEAM',
+            projectId: item.projectId,
+            taskId: null,
+            link: buildProjectPath(item.projectId),
             title: '👑 ได้รับสิทธิ์เป็นเจ้าของโปรเจกต์',
             message: `คุณได้รับการแต่งตั้งเป็นเจ้าของบอร์ด "${item.projectName}" แทนที่เจ้าของเดิมที่ถูกลบบัญชี`
           }

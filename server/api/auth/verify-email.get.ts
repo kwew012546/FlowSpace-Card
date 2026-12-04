@@ -47,15 +47,8 @@ export default defineEventHandler(async (event) => {
       maxAge: 60 * 60 * 24 * 7 // 7 วัน
     })
 
-    const userData = encodeURIComponent(JSON.stringify({
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      role: user.role
-    }))
-
-    // 4. เปลี่ยนเส้นทางไปยังหน้ายืนยันความสำเร็จฝั่งหน้าบ้าน
-    return sendRedirect(event, `/verify-email?status=success&user=${userData}`)
+    // 4. เปลี่ยนเส้นทางไปยังหน้ายืนยันความสำเร็จฝั่งหน้าบ้าน (ไม่แนบ PII ผ่าน URL)
+    return sendRedirect(event, '/verify-email?status=success')
 
   } catch (error: any) {
     console.error('Verify Email Error:', error)

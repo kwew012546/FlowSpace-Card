@@ -1,6 +1,23 @@
 import fs from 'fs'
 import path from 'path'
 
+const ALLOWED_EXTENSION_MIME = new Map<string, string>([
+  ['pdf', 'application/pdf'],
+  ['png', 'image/png'],
+  ['jpg', 'image/jpeg'],
+  ['jpeg', 'image/jpeg'],
+  ['gif', 'image/gif'],
+  ['doc', 'application/msword'],
+  ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ['xls', 'application/vnd.ms-excel'],
+  ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  ['ppt', 'application/vnd.ms-powerpoint'],
+  ['pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  ['zip', 'application/zip'],
+  ['txt', 'text/plain'],
+  ['csv', 'text/csv']
+])
+
 export default defineEventHandler(async (event) => {
   if (!event.context.auth?.user) {
     throw createError({ statusCode: 401, message: 'กรุณาเข้าสู่ระบบ' })
@@ -24,7 +41,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  if (!taskId || !fileData) {
+  if (!taskId || !Number.isInteger(taskId) || taskId <= 0 || !fileData) {
     throw createError({ statusCode: 400, message: 'พารามิเตอร์ไม่ครบถ้วน (กรุณาระบุ taskId และไฟล์)' })
   }
 
@@ -54,23 +71,22 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const rawFilename = fileData.filename || 'unnamed'
-  const extension = path.extname(rawFilename).toLowerCase().substring(1)
-  const allowedExtensions = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'txt', 'csv']
-  if (!extension || !allowedExtensions.includes(extension)) {
+  const rawFilename = String(fileData.filename || 'unnamed').replace(/\\/g, '/')
+  // ป้องกัน Path Traversal ดึงเฉพาะ basename
+  const baseName = path.basename(rawFilename).replace(/\s+/g, '_')
+  const extension = path.extname(baseName).toLowerCase().substring(1)
+  if (!extension || !ALLOWED_EXTENSION_MIME.has(extension)) {
     throw createError({ statusCode: 400, message: 'ประเภทไฟล์ไม่ได้รับอนุญาต (ห้ามอัปโหลดโค้ดรันระบบ) ❌' })
   }
 
-  // ป้องกัน Path Traversal ดึงเฉพาะ basename
-  const baseName = path.basename(rawFilename).replace(/\s+/g, '_')
+  const safeMimeType = ALLOWED_EXTENSION_MIME.get(extension) || 'application/octet-stream'
   const safeName = `${Date.now()}-${baseName}`
   let storedFilePath = ''
 
   // 1. ลองอัปโหลดขึ้น Cloudflare R2 ก่อนหากมีการตั้งค่า (ฟรีแบนด์วิดท์ ไม่กินพื้นที่ Neon DB)
   if (isR2Configured()) {
     try {
-      const mimeType = fileData.type || 'application/octet-stream'
-      storedFilePath = await uploadToR2(safeName, fileData.data, mimeType)
+      storedFilePath = await uploadToR2(safeName, fileData.data, safeMimeType)
     } catch (r2Err) {
       console.warn('[Upload] Cloudflare R2 upload failed, falling back to local storage:', r2Err)
     }
@@ -96,8 +112,7 @@ export default defineEventHandler(async (event) => {
           message: 'บนระบบคลาวด์ขนาดไฟล์แนบต้องไม่เกิน 4.5MB (หรือเชื่อมต่อ Cloudflare R2 เพื่อรองรับไฟล์ขนาดใหญ่) ❌'
         })
       }
-      const mimeType = fileData.type || 'application/octet-stream'
-      storedFilePath = `data:${mimeType};base64,${fileData.data.toString('base64')}`
+      storedFilePath = `data:${safeMimeType};base64,${fileData.data.toString('base64')}`
     }
   }
 
@@ -116,7 +131,7 @@ export default defineEventHandler(async (event) => {
       taskId,
       userId,
       action: 'UPDATED_TASK',
-      details: `อัปโหลดไฟล์แนบ: "${fileData.filename}"`
+      details: `อัปโหลดไฟล์แนบ: "${baseName}"`
     }
   })
 

@@ -67,10 +67,14 @@ export default defineEventHandler(async (event) => {
     ])
 
     if (targetMember) {
-      // 1. แจ้งเตือนผู้ใช้ที่ถูกนำออก
+      // 1. แจ้งเตือนผู้ใช้ที่ถูกนำออก (link ต้องเป็น null เพราะถูกนำออกจากบอร์ดแล้ว)
       await prisma.notification.create({
         data: {
           userId: targetMember.userId,
+          type: 'TEAM',
+          projectId: Number(projectId),
+          taskId: null,
+          link: null,
           title: 'คุณถูกนำออกจากโปรเจกต์ 🚪',
           message: `คุณถูกนำออกจากโปรเจกต์ "${project?.name || ''}"`
         }
@@ -90,6 +94,10 @@ export default defineEventHandler(async (event) => {
         await prisma.notification.createMany({
           data: Array.from(recipientIds).map(rId => ({
             userId: rId,
+            type: 'TEAM',
+            projectId: Number(projectId),
+            taskId: null,
+            link: buildProjectPath(Number(projectId)),
             title: 'สมาชิกออกจากโปรเจกต์ 🚪',
             message: `${targetMember.user.username} ถูกนำออกจากโปรเจกต์ "${project?.name || ''}"`
           }))

@@ -1,23 +1,38 @@
 // server/api/members/update-role.put.ts
-export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const { memberId, roleId } = body // roleId เป็น null ได้ถ้าต้องการถอดยศออกเป็นสมาชิกทั่วไป
+import { z } from 'zod'
 
+const updateMemberRoleSchema = z.object({
+  memberId: z.union([z.number(), z.string()])
+    .transform(Number)
+    .refine(n => Number.isInteger(n) && n > 0, 'รหัสสมาชิกไม่ถูกต้อง'),
+  roleId: z.union([
+    z.null(),
+    z.literal(''),
+    z.union([z.number(), z.string()])
+      .transform(Number)
+      .refine(n => Number.isInteger(n) && n > 0, 'รหัสยศไม่ถูกต้อง')
+  ]).optional().transform(val => (val === undefined || val === '' || val === null ? null : val))
+})
+
+export default defineEventHandler(async (event) => {
   if (!event.context.auth?.user) {
     throw createError({ statusCode: 401, message: 'กรุณาเข้าสู่ระบบ' })
   }
   const userId = event.context.auth.user.id
 
-  if (!memberId) {
+  const body = await readBody(event)
+  const parseResult = updateMemberRoleSchema.safeParse(body)
+  if (!parseResult.success) {
     throw createError({
       statusCode: 400,
-      message: 'กรุณาระบุไอดีของสมาชิกที่ต้องการเปลี่ยนยศ'
+      message: parseResult.error.issues?.[0]?.message || parseResult.error.message
     })
   }
+  const { memberId, roleId } = parseResult.data // roleId เป็น null ได้ถ้าต้องการถอดยศออกเป็นสมาชิกทั่วไป
 
   try {
     const targetMember = await prisma.projectMember.findUnique({
-      where: { id: Number(memberId) },
+      where: { id: memberId },
       include: { project: true }
     })
 
@@ -43,9 +58,9 @@ export default defineEventHandler(async (event) => {
     }
 
     // 3. ตรวจสอบว่า roleId (ถ้ามี) สังกัดอยู่ในโปรเจกต์เดียวกันจริงหรือไม่ (ป้องกัน Cross-Project Role Injection)
-    if (roleId) {
+    if (roleId !== null) {
       const roleExists = await prisma.role.findFirst({
-        where: { id: Number(roleId), projectId: targetMember.projectId }
+        where: { id: roleId, projectId: targetMember.projectId }
       })
       if (!roleExists) {
         throw createError({
@@ -57,10 +72,10 @@ export default defineEventHandler(async (event) => {
 
     const updatedMember = await prisma.projectMember.update({
       where: {
-        id: Number(memberId)
+        id: memberId
       },
       data: {
-        roleId: roleId ? Number(roleId) : null
+        roleId
       },
       include: {
         role: true,
@@ -78,6 +93,10 @@ export default defineEventHandler(async (event) => {
       await prisma.notification.create({
         data: {
           userId: updatedMember.userId,
+          type: 'TEAM',
+          projectId: updatedMember.projectId,
+          taskId: null,
+          link: buildProjectPath(updatedMember.projectId),
           title: 'คุณได้รับมอบหมายยศใหม่ 🎖️',
           message: `คุณได้รับยศ "${updatedMember.role.name}" ในโปรเจกต์ "${project?.name || ''}"`
         }
@@ -86,6 +105,10 @@ export default defineEventHandler(async (event) => {
       await prisma.notification.create({
         data: {
           userId: updatedMember.userId,
+          type: 'TEAM',
+          projectId: updatedMember.projectId,
+          taskId: null,
+          link: buildProjectPath(updatedMember.projectId),
           title: 'ยศของคุณถูกเปลี่ยนแปลง 🎖️',
           message: `ยศของคุณในโปรเจกต์ "${project?.name || ''}" ถูกปรับเป็นสมาชิกทั่วไป`
         }

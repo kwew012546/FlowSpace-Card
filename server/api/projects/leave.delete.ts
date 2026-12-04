@@ -55,6 +55,10 @@ export default defineEventHandler(async (event) => {
     await prisma.notification.createMany({
       data: Array.from(recipientIds).map(rId => ({
         userId: rId,
+        type: 'TEAM',
+        projectId,
+        taskId: null,
+        link: buildProjectPath(projectId),
         title: 'สมาชิกออกจากโปรเจกต์ 🚪',
         message: `${leaverUsername} ได้ออกจากโปรเจกต์ "${project.name}"`
       }))
