@@ -338,6 +338,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { setStoredUser } from '~/utils/authStorage'
 
 definePageMeta({
   middleware: 'auth'
@@ -393,7 +394,7 @@ const handleLogin = async () => {
     isSuccess.value = true
     message.value = response.message
     setStoredUser(response.user, rememberMe.value)
-    setTimeout(() => { navigateTo('/') }, 800)
+    setTimeout(() => { navigateTo('/dashboard', { replace: true }) }, 600)
   } catch (error) {
     isSuccess.value = false
     message.value = error.data?.message || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'

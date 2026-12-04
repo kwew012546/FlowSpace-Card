@@ -156,4 +156,28 @@ test.describe('FlowSpace SSR Smoke, Auth Routes & Security Headers', () => {
     )
     expect(dashOverflow).toBeLessThanOrEqual(1)
   })
+
+  test('UI login with Remember Me unchecked redirects to /dashboard using sessionStorage only', async ({
+    page,
+  }) => {
+    const prefix = makeRunPrefix('lgn')
+    const user = await createTestUser(prefix, { suffix: 'ui', tracker })
+
+    await page.goto('/login', { waitUntil: 'networkidle' })
+    await expect(page.locator('[data-testid="login-remember-me"]')).not.toBeChecked()
+
+    await page.locator('#login-email').fill(user.email)
+    await page.locator('#login-password').fill(user.plainPassword)
+    await page.locator('button[type="submit"]').click()
+
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 10000 })
+    await expect(page.locator('main')).toContainText(`สวัสดี, ${user.username}`)
+
+    const storageState = await page.evaluate(() => ({
+      sessionUser: sessionStorage.getItem('user'),
+      localUser: localStorage.getItem('user'),
+    }))
+    expect(storageState.sessionUser).toBeTruthy()
+    expect(storageState.localUser).toBeNull()
+  })
 })

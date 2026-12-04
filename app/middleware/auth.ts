@@ -1,4 +1,6 @@
 // app/middleware/auth.ts
+import { getStoredUserRaw, clearStoredUser } from '~/utils/authStorage'
+
 export default defineNuxtRouteMiddleware((to) => {
   const isPublic = to.path === '/login' || to.path === '/register' || to.path.startsWith('/verify-email') || to.path === '/forgot-password' || to.path.startsWith('/reset-password')
   const isAuthPage = to.path === '/login' || to.path === '/register' || to.path === '/forgot-password' || to.path.startsWith('/reset-password')

@@ -1,4 +1,6 @@
 // app/middleware/admin.ts
+import { getStoredUserRaw } from '~/utils/authStorage'
+
 export default defineNuxtRouteMiddleware(() => {
   if (import.meta.server) {
     const user = useRequestEvent()?.context.auth?.user
