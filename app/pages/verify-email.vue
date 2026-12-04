@@ -182,20 +182,36 @@ const errorMessage = computed(() => {
 
 const countdown = ref(3)
 let timer = null
+let hydrateSessionPromise = null
 
-const goToDashboard = () => {
-  if (timer) clearInterval(timer)
+const hydrateSessionUser = async () => {
+  try {
+    const res = await $fetch('/api/auth/me')
+    if (res?.success && res.user) {
+      localStorage.setItem('user', JSON.stringify(res.user))
+      return true
+    }
+  } catch (e) {}
+  return false
+}
+
+const goToDashboard = async () => {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+  if (hydrateSessionPromise) {
+    await hydrateSessionPromise
+  } else if (!localStorage.getItem('user')) {
+    await hydrateSessionUser()
+  }
   navigateTo('/dashboard')
 }
 
 onMounted(() => {
   if (status.value === 'success') {
-    if (route.query.user) {
-      try {
-        const userObj = JSON.parse(decodeURIComponent(String(route.query.user)))
-        localStorage.setItem('user', JSON.stringify(userObj))
-      } catch (e) {}
-    }
+    // ดึงข้อมูลผู้ใช้จาก HttpOnly auth_token cookie แทนการส่งผ่าน URL (ป้องกัน PII รั่ว และไม่ให้ auth middleware ดีดกลับ /login)
+    hydrateSessionPromise = hydrateSessionUser()
     timer = setInterval(() => {
       countdown.value--
       if (countdown.value <= 0) {
