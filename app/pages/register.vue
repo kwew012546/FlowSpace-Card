@@ -449,6 +449,13 @@ const handleResendVerification = async () => {
       body: { email: email.value.trim() }
     })
     resendFeedback.value = res?.message || 'ส่งลิงก์ยืนยันใหม่เรียบร้อยแล้ว'
+    if (res?.verifyUrl) {
+      verifyLink.value = res.verifyUrl
+    }
+    if (res?.checkToken) {
+      pollToken.value = res.checkToken
+      startPolling()
+    }
   } catch (err) {
     resendFeedback.value = err?.data?.message || 'ส่งลิงก์ไม่สำเร็จ กรุณาลองใหม่'
   } finally {

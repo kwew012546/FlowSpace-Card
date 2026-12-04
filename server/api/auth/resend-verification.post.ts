@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
 
     // สร้าง JWT Verification Token ใหม่ (อายุ 15 นาที)
     const verificationToken = jwt.sign(
-      { email: user.email },
+      { email: user.email, type: 'email_verification' },
       JWT_SECRET,
       { expiresIn: '15m' }
     )
@@ -62,6 +62,9 @@ export default defineEventHandler(async (event) => {
     const baseUrl = process.env.APP_URL ? process.env.APP_URL.replace(/\/$/, '') : `${protocol}://${host}`
     const verifyUrl = `${baseUrl}/api/auth/verify-email?token=${verificationToken}`
 
+    const safeUsernameHtml = escapeHtml(user.username)
+    const safeEmailHtml = escapeHtml(user.email)
+
     const emailSent = await sendTransactionalEmail({
       to: user.email,
       subject: '[FlowSpace] ลิงก์ยืนยันที่อยู่อีเมลสำหรับเปิดใช้งานบัญชีของคุณ',
@@ -72,14 +75,14 @@ export default defineEventHandler(async (event) => {
 <body style="margin:0;padding:24px;background-color:#f7f0e4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1917;">
   <div style="max-width:560px;margin:0 auto;padding:28px;border:1px solid #e7e5e4;border-radius:14px;background-color:#fdfaf5;">
     <h2 style="color:#b45309;margin-top:0;text-align:center;">ยืนยันที่อยู่อีเมล FlowSpace</h2>
-    <p style="font-size:15px;line-height:1.6;">สวัสดีคุณ <strong>${user.username}</strong>,</p>
+    <p style="font-size:15px;line-height:1.6;">สวัสดีคุณ <strong>${safeUsernameHtml}</strong>,</p>
     <p style="font-size:15px;line-height:1.6;">คุณได้ส่งคำขอรับลิงก์ยืนยันตัวตนรอบใหม่ กรุณาคลิกปุ่มด้านล่างเพื่อเปิดใช้งานบัญชีของคุณ (ลิงก์นี้มีอายุใช้งาน 15 นาที):</p>
     <div style="text-align:center;margin:28px 0;">
       <a href="${verifyUrl}" style="background-color:#d97706;color:#ffffff;padding:12px 28px;text-decoration:none;border-radius:10px;font-weight:bold;display:inline-block;font-size:15px;">ยืนยันที่อยู่อีเมล</a>
     </div>
     <p style="color:#57534e;font-size:13px;line-height:1.5;">หากปุ่มด้านบนไม่สามารถคลิกได้ คุณสามารถคัดลอกลิงก์ด้านล่างไปวางในแถบที่อยู่ของเบราว์เซอร์ได้โดยตรง:<br><a href="${verifyUrl}" style="color:#b45309;word-break:break-all;">${verifyUrl}</a></p>
     <hr style="border:none;border-top:1px solid #e7e5e4;margin:24px 0;" />
-    <p style="color:#78716c;font-size:12px;margin-bottom:0;">อีเมลฉบับนี้ถูกส่งตามคำขอที่ ${user.email} บนระบบจัดการงาน FlowSpace</p>
+    <p style="color:#78716c;font-size:12px;margin-bottom:0;">อีเมลฉบับนี้ถูกส่งตามคำขอที่ ${safeEmailHtml} บนระบบจัดการงาน FlowSpace</p>
   </div>
 </body>
 </html>`
