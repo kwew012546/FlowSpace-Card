@@ -9,21 +9,29 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    // 1. ตรวจสอบความถูกต้องของ JWT Token
-    const decoded = jwt.verify(token, JWT_SECRET) as { email: string }
+    // 1. ตรวจสอบความถูกต้องของ JWT Token และป้องกัน Token Type Confusion
+    const decoded = jwt.verify(token, JWT_SECRET) as { email?: string; type?: string }
+    if (decoded.type && decoded.type !== 'email_verification') {
+      return sendRedirect(event, '/verify-email?status=error&message=invalid_payload')
+    }
+
     const email = decoded.email ? String(decoded.email).trim().toLowerCase() : ''
 
     if (!email) {
       return sendRedirect(event, '/verify-email?status=error&message=invalid_payload')
     }
 
-    // 2. ตรวจสอบว่าผู้ใช้งานมีอยู่จริง
+    // 2. ตรวจสอบว่าผู้ใช้งานมีอยู่จริงและไม่ถูกระงับบัญชี
     const user = await prisma.user.findUnique({
       where: { email }
     })
 
     if (!user) {
       return sendRedirect(event, '/verify-email?status=error&message=user_not_found')
+    }
+
+    if (user.isBanned) {
+      return sendRedirect(event, '/verify-email?status=error&message=account_banned')
     }
 
     // 3. ปรับปรุงฐานข้อมูลสถานะการยืนยัน
@@ -47,15 +55,8 @@ export default defineEventHandler(async (event) => {
       maxAge: 60 * 60 * 24 * 7 // 7 วัน
     })
 
-    const userData = encodeURIComponent(JSON.stringify({
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      role: user.role
-    }))
-
-    // 4. เปลี่ยนเส้นทางไปยังหน้ายืนยันความสำเร็จฝั่งหน้าบ้าน
-    return sendRedirect(event, `/verify-email?status=success&user=${userData}`)
+    // 4. เปลี่ยนเส้นทางไปยังหน้ายืนยันความสำเร็จฝั่งหน้าบ้าน (ไม่แนบ PII ผ่าน URL)
+    return sendRedirect(event, '/verify-email?status=success')
 
   } catch (error: any) {
     console.error('Verify Email Error:', error)

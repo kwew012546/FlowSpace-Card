@@ -129,6 +129,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { getStoredUserRaw, setStoredUser } from '~/utils/authStorage'
 
 const route = useRoute()
 const status = computed(() => route.query.status)
@@ -170,6 +171,8 @@ const errorMessage = computed(() => {
       return 'ข้อมูลภายในโทเคนไม่ถูกต้อง ไม่สามารถระบุตัวตนของคุณได้'
     case 'user_not_found':
       return 'ไม่พบบัญชีผู้ใช้งานนี้ในระบบการลงทะเบียน'
+    case 'account_banned':
+      return 'บัญชีผู้ใช้งานนี้ถูกระงับสิทธิ์การใช้งานในระบบ กรุณาติดต่อผู้ดูแลระบบ'
     case 'expired':
       return 'ลิงก์ยืนยันตัวตนนี้หมดอายุแล้ว (มีอายุใช้งาน 15 นาที) คุณสามารถกดขอรับลิงก์ใหม่ได้ทันทีด้านล่างนี้:'
     case 'invalid':
@@ -180,20 +183,36 @@ const errorMessage = computed(() => {
 
 const countdown = ref(3)
 let timer = null
+let hydrateSessionPromise = null
 
-const goToDashboard = () => {
-  if (timer) clearInterval(timer)
+const hydrateSessionUser = async () => {
+  try {
+    const res = await $fetch('/api/auth/me')
+    if (res?.success && res.user) {
+      setStoredUser(res.user)
+      return true
+    }
+  } catch (e) {}
+  return false
+}
+
+const goToDashboard = async () => {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+  if (hydrateSessionPromise) {
+    await hydrateSessionPromise
+  } else if (!getStoredUserRaw()) {
+    await hydrateSessionUser()
+  }
   navigateTo('/dashboard')
 }
 
 onMounted(() => {
   if (status.value === 'success') {
-    if (route.query.user) {
-      try {
-        const userObj = JSON.parse(decodeURIComponent(String(route.query.user)))
-        localStorage.setItem('user', JSON.stringify(userObj))
-      } catch (e) {}
-    }
+    // ดึงข้อมูลผู้ใช้จาก HttpOnly auth_token cookie แทนการส่งผ่าน URL (ป้องกัน PII รั่ว และไม่ให้ auth middleware ดีดกลับ /login)
+    hydrateSessionPromise = hydrateSessionUser()
     timer = setInterval(() => {
       countdown.value--
       if (countdown.value <= 0) {

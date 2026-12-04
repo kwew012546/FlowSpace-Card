@@ -376,6 +376,7 @@
 
 <script setup>
 import { ref, onUnmounted } from 'vue'
+import { setStoredUser } from '~/utils/authStorage'
 
 definePageMeta({
   middleware: 'auth'
@@ -421,7 +422,7 @@ const startPolling = () => {
         if (pollTimer) clearInterval(pollTimer)
         pollTimer = null
         isVerifiedComplete.value = true
-        localStorage.setItem('user', JSON.stringify(res.user))
+        setStoredUser(res.user)
         setTimeout(() => {
           navigateTo('/dashboard')
         }, 1000)
@@ -449,6 +450,13 @@ const handleResendVerification = async () => {
       body: { email: email.value.trim() }
     })
     resendFeedback.value = res?.message || 'ส่งลิงก์ยืนยันใหม่เรียบร้อยแล้ว'
+    if (res?.verifyUrl) {
+      verifyLink.value = res.verifyUrl
+    }
+    if (res?.checkToken) {
+      pollToken.value = res.checkToken
+      startPolling()
+    }
   } catch (err) {
     resendFeedback.value = err?.data?.message || 'ส่งลิงก์ไม่สำเร็จ กรุณาลองใหม่'
   } finally {

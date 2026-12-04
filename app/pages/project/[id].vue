@@ -524,15 +524,15 @@
       @inline-update="handleInlineTaskUpdate"
     />
 
-    <div v-if="isModalOpen" @click.self="isModalOpen = false" class="fixed inset-0 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50">
-      <div class="bg-[#fdfaf5] border border-amber-200/80 rounded-2xl w-full max-w-4xl max-h-[90dvh] flex flex-col shadow-2xl relative overflow-hidden">
+    <div v-if="isModalOpen" @click.self="closeTaskModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50">
+      <div data-testid="task-modal" class="bg-[#fdfaf5] border border-amber-200/80 rounded-2xl w-full max-w-4xl max-h-[90dvh] flex flex-col shadow-2xl relative overflow-hidden">
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-amber-500"></div>
 
         <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-stone-200/60 bg-white flex justify-between items-center mt-1">
           <h2 class="text-base sm:text-lg font-black text-stone-850 flex items-center gap-2">
             {{ !hasPermission('CREATE_TASK') ? '🔍 รายละเอียดการ์ดงาน (โหมดดูอย่างเดียว)' : (isEditMode ? '✏️ รายละเอียดการ์ดงาน' : '➕ เพิ่มการ์ดงานใหม่') }}
           </h2>
-          <button @click="isModalOpen = false" class="min-h-[40px] min-w-[40px] flex items-center justify-center text-stone-400 hover:text-stone-600 focus:outline-none cursor-pointer" aria-label="ปิดหน้าต่าง">
+          <button @click="closeTaskModal" class="min-h-[40px] min-w-[40px] flex items-center justify-center text-stone-400 hover:text-stone-600 focus:outline-none cursor-pointer" aria-label="ปิดหน้าต่าง">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -676,15 +676,60 @@
                       </button>
                     </div>
                   </div>
-                  <p v-else class="text-stone-700 text-xs font-semibold break-words leading-relaxed">{{ c.content }}</p>
+                  <p v-else class="text-stone-700 text-xs font-semibold break-words leading-relaxed">
+                    <template v-for="(part, idx) in parseCommentTokens(c.content)" :key="idx">
+                      <span
+                        v-if="part.isMention"
+                        class="inline-block px-1 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-extrabold"
+                      >{{ part.text }}</span>
+                      <template v-else>{{ part.text }}</template>
+                    </template>
+                  </p>
                 </div>
               </div>
 
-              <div v-if="canComment" class="flex gap-2">
-                <input v-model="newCommentContent" type="text" placeholder="พิมพ์ความคิดเห็นของคุณ..." class="flex-1 min-h-[40px] bg-white border border-stone-200 rounded-xl px-3 py-2 text-stone-850 text-base sm:text-xs focus:outline-none focus:border-amber-500" @keyup.enter="addComment" />
-                <button @click="addComment" class="min-h-[40px] bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center">
-                  ส่ง
-                </button>
+              <div v-if="canComment" class="relative">
+                <!-- @mention Autocomplete Popover (Project Members Only) -->
+                <div
+                  v-if="isMentionOpen && filteredMentionCandidates.length > 0"
+                  data-testid="mention-suggestions"
+                  class="absolute bottom-full left-0 right-14 mb-1.5 bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-700 rounded-xl shadow-xl py-1 z-30 max-h-44 overflow-y-auto"
+                  role="listbox"
+                  aria-label="รายชื่อสมาชิกสำหรับกล่าวถึง"
+                >
+                  <button
+                    v-for="(member, idx) in filteredMentionCandidates"
+                    :key="member.id"
+                    type="button"
+                    :data-testid="`mention-option-${member.username}`"
+                    @mousedown.prevent="selectMention(member.username)"
+                    class="w-full px-3 py-2 text-left text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
+                    :class="idx === activeMentionIndex
+                      ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300'
+                      : 'text-stone-700 dark:text-slate-200 hover:bg-stone-50 dark:hover:bg-slate-800'"
+                  >
+                    <span class="w-6 h-6 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-black flex items-center justify-center uppercase shrink-0">
+                      {{ (member.username || 'U').charAt(0) }}
+                    </span>
+                    <span class="truncate">@{{ member.username }}</span>
+                  </button>
+                </div>
+
+                <div class="flex gap-2">
+                  <input
+                    ref="commentInputRef"
+                    v-model="newCommentContent"
+                    data-testid="comment-input"
+                    type="text"
+                    placeholder="พิมพ์ความคิดเห็นของคุณ... (พิมพ์ @ เพื่อกล่าวถึงสมาชิก)"
+                    class="flex-1 min-h-[40px] bg-white border border-stone-200 rounded-xl px-3 py-2 text-stone-850 text-base sm:text-xs focus:outline-none focus:border-amber-500"
+                    @input="handleCommentInput"
+                    @keydown="handleCommentKeydown"
+                  />
+                  <button @click="addComment" class="min-h-[40px] bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center cursor-pointer">
+                    ส่ง
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1233,6 +1278,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { getStoredUserRaw, setStoredUser, clearStoredUser } from '~/utils/authStorage'
+
 definePageMeta({ middleware: 'auth', layout: 'workspace' })
 
 const { refreshProjects: refreshSidebarProjects, refreshMyTaskCount: refreshSidebarTaskCount } = useWorkspaceNav()
@@ -1297,8 +1344,147 @@ const newSubtaskTitle = ref('')
 const attachments = ref([])
 const comments = ref([])
 const newCommentContent = ref('')
+const commentInputRef = ref(null)
+const isMentionOpen = ref(false)
+const mentionQuery = ref('')
+const mentionStartIndex = ref(-1)
+const activeMentionIndex = ref(0)
 const editingCommentId = ref(null)
 const editingCommentContent = ref('')
+
+// รายชื่อสมาชิกในโปรเจกต์นี้เท่านั้นสำหรับ @mention autocomplete (ป้องกันการรั่วไหลข้ามโปรเจกต์)
+const mentionCandidates = computed(() => {
+  const seen = new Set()
+  const list = []
+  const myId = currentUser.value?.id
+
+  if (projectOwnerId.value && projectOwnerUsername.value && projectOwnerId.value !== myId) {
+    seen.add(projectOwnerId.value)
+    list.push({ id: projectOwnerId.value, username: projectOwnerUsername.value })
+  }
+
+  for (const m of projectMembers.value) {
+    const u = m?.user
+    if (!u || !u.id || !u.username) continue
+    if (u.id === myId || seen.has(u.id)) continue
+    seen.add(u.id)
+    list.push({ id: u.id, username: u.username })
+  }
+
+  return list
+})
+
+const filteredMentionCandidates = computed(() => {
+  const q = mentionQuery.value.trim().toLowerCase()
+  if (!q) return mentionCandidates.value.slice(0, 8)
+  return mentionCandidates.value
+    .filter(m => m.username.toLowerCase().includes(q))
+    .slice(0, 8)
+})
+
+const closeMentionMenu = () => {
+  isMentionOpen.value = false
+  mentionQuery.value = ''
+  mentionStartIndex.value = -1
+  activeMentionIndex.value = 0
+}
+
+const handleCommentInput = () => {
+  const text = newCommentContent.value || ''
+  const cursor = commentInputRef.value?.selectionStart ?? text.length
+  const beforeCursor = text.slice(0, cursor)
+  const match = beforeCursor.match(/(?:^|[\s(])@([a-zA-Z0-9_.\-\u0E00-\u0E7F]*)$/)
+
+  if (match) {
+    const fullMatch = match[0]
+    const atOffset = fullMatch.lastIndexOf('@')
+    mentionStartIndex.value = beforeCursor.length - fullMatch.length + atOffset
+    mentionQuery.value = match[1] || ''
+    activeMentionIndex.value = 0
+    isMentionOpen.value = filteredMentionCandidates.value.length > 0
+  } else {
+    closeMentionMenu()
+  }
+}
+
+const selectMention = (username) => {
+  const text = newCommentContent.value || ''
+  const cursor = commentInputRef.value?.selectionStart ?? text.length
+  const start = mentionStartIndex.value >= 0 ? mentionStartIndex.value : text.lastIndexOf('@', cursor)
+  if (start < 0) {
+    closeMentionMenu()
+    return
+  }
+
+  const inserted = `@${username} `
+  newCommentContent.value = text.slice(0, start) + inserted + text.slice(cursor)
+  closeMentionMenu()
+
+  nextTick(() => {
+    const el = commentInputRef.value
+    if (el) {
+      el.focus()
+      const pos = start + inserted.length
+      try { el.setSelectionRange(pos, pos) } catch {}
+    }
+  })
+}
+
+const handleCommentKeydown = (e) => {
+  if (isMentionOpen.value && filteredMentionCandidates.value.length > 0) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      activeMentionIndex.value = (activeMentionIndex.value + 1) % filteredMentionCandidates.value.length
+      return
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      activeMentionIndex.value = (activeMentionIndex.value - 1 + filteredMentionCandidates.value.length) % filteredMentionCandidates.value.length
+      return
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      closeMentionMenu()
+      return
+    }
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault()
+      const chosen = filteredMentionCandidates.value[activeMentionIndex.value]
+      if (chosen) selectMention(chosen.username)
+      return
+    }
+  } else if (e.key === 'Enter') {
+    e.preventDefault()
+    addComment()
+  }
+}
+
+// แยกโทเคน @mention แบบปลอดภัย 100% (ไม่ใช้ v-html เพื่อป้องกัน XSS)
+const parseCommentTokens = (content) => {
+  const text = String(content || '')
+  if (!text) return []
+  const parts = []
+  const regex = /(^|[^a-zA-Z0-9_.+\-%@])(@[a-zA-Z0-9_.\-\u0E00-\u0E7F]+)/g
+  let lastIndex = 0
+  let match
+
+  while ((match = regex.exec(text)) !== null) {
+    const prefix = match[1] || ''
+    const mention = match[2] || ''
+    const mentionStart = match.index + prefix.length
+    if (mentionStart > lastIndex) {
+      parts.push({ text: text.slice(lastIndex, mentionStart), isMention: false })
+    }
+    parts.push({ text: mention, isMention: true })
+    lastIndex = mentionStart + mention.length
+  }
+
+  if (lastIndex < text.length) {
+    parts.push({ text: text.slice(lastIndex), isMention: false })
+  }
+  return parts
+}
 const projectLabels = ref([])
 const isCreatingLabel = ref(false)
 const newLabelName = ref('')
@@ -1739,6 +1925,7 @@ const addComment = async () => {
     if (res.success) {
       comments.value.push(res.data)
       newCommentContent.value = ''
+      closeMentionMenu()
       fetchTasks()
       fetchTaskLogs(editingTaskId.value)
     }
@@ -2108,7 +2295,7 @@ onMounted(async () => {
   isComponentMounted = true
 
   // ดึงข้อมูลผู้ใช้เบื้องต้นจากเครื่องทันทีเพื่อไม่ให้หน้าจอกระพริบระหว่างรอ API
-  const cachedUser = localStorage.getItem('user')
+  const cachedUser = getStoredUserRaw()
   if (cachedUser) {
     try {
       currentUser.value = JSON.parse(cachedUser)
@@ -2120,16 +2307,19 @@ onMounted(async () => {
     const meRes = await $fetch('/api/auth/me')
     if (meRes?.success && meRes.user) {
       currentUser.value = meRes.user
-      localStorage.setItem('user', JSON.stringify(meRes.user))
+      setStoredUser(meRes.user)
     } else {
-      localStorage.removeItem('user')
+      clearStoredUser()
       navigateTo('/login')
       return
     }
   } catch (err) {
-    localStorage.removeItem('user')
-    navigateTo('/login')
-    return
+    const status = err?.statusCode || err?.response?.status
+    if (status === 401) {
+      clearStoredUser()
+      navigateTo('/login')
+      return
+    }
   }
 
   // 2. ดึงข้อมูลส่วนประกอบของบอร์ดพร้อมกันในครั้งเดียว (Parallel Fetching)
@@ -2141,6 +2331,7 @@ onMounted(async () => {
     fetchTeamAndRoles()
   ])
   isLoadingBoard.value = false
+  openDeepLinkedTaskFromQuery()
 
   initSse()
 
@@ -2446,6 +2637,29 @@ const fetchTaskLogs = async (taskId) => {
     console.error('เกิดข้อผิดพลาดในการดึงบันทึกกิจกรรม:', error)
   } finally {
     isLoadingLogs.value = false
+  }
+}
+
+const closeTaskModal = () => {
+  isModalOpen.value = false
+  closeMentionMenu()
+  if (typeof window !== 'undefined') {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('taskId')) {
+      url.searchParams.delete('taskId')
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+    }
+  }
+}
+
+const openDeepLinkedTaskFromQuery = () => {
+  const rawTaskId = Array.isArray(route.query.taskId) ? route.query.taskId[0] : route.query.taskId
+  if (!rawTaskId) return
+  const parsedId = Number(rawTaskId)
+  if (!Number.isInteger(parsedId) || parsedId <= 0) return
+  const targetTask = tasks.value.find(t => t.id === parsedId)
+  if (targetTask) {
+    openEditModal(targetTask)
   }
 }
 

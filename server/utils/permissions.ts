@@ -1,5 +1,6 @@
 // server/utils/permissions.ts
 import { prisma } from './prisma'
+import { buildProjectPath } from './projectUrl'
 
 /**
  * ตรวจสอบสิทธิ์การใช้งานของผู้ใช้ในโปรเจกต์
@@ -119,6 +120,10 @@ export async function notifyOwnerIfExternalAdmin(
       await prisma.notification.create({
         data: {
           userId: project.ownerId,
+          type: 'ADMIN_OVERRIDE',
+          projectId,
+          taskId: null,
+          link: buildProjectPath(projectId),
           title: '🛡️ [ผู้ดูแลระบบ] แก้ไขข้อมูลในบอร์ดของคุณ',
           message: `ผู้ดูแลระบบ (${user.username}) ${actionDescription} ในโปรเจกต์ "${project.name}"`
         }

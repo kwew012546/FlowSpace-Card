@@ -76,25 +76,29 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // 3. สร้าง JWT Token สำหรับยืนยันตัวตนฝั่งหลังบ้าน
+    // 3. สร้าง JWT Token ตามโหมด Remember Me (ค่าเริ่มต้น false = Session Cookie อายุ 12 ชม.)
+    const rememberMe = body.rememberMe === true
     const token = jwt.sign(
       { id: user.id, email: user.email, username: user.username, role: user.role },
       JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: rememberMe ? '7d' : '12h' }
     )
 
     // 4. บันทึก Cookie แบบ HttpOnly และ Secure
+    //    - rememberMe = true  -> Persistent Cookie 7 วัน
+    //    - rememberMe = false -> Session Cookie (ไม่ใส่ maxAge ปิดเบราว์เซอร์แล้วหลุดทันที)
     setCookie(event, 'auth_token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7 // 7 วัน
+      ...(rememberMe ? { maxAge: 60 * 60 * 24 * 7 } : {})
     })
 
     return {
       success: true,
       message: 'เข้าสู่ระบบสำเร็จ!',
+      rememberMe,
       user: {
         id: user.id,
         email: user.email,

@@ -1,5 +1,18 @@
 // server/api/projects/create.post.ts
 import { randomBytes } from 'crypto'
+import { z } from 'zod'
+
+const createProjectSchema = z.object({
+  name: z.string({ message: 'กรุณากรอกชื่อโปรเจกต์ให้ครบถ้วน' })
+    .trim()
+    .min(1, 'กรุณากรอกชื่อโปรเจกต์ให้ครบถ้วน')
+    .max(50, 'ชื่อโปรเจกต์ต้องมีความยาวไม่เกิน 50 ตัวอักษร'),
+  description: z.string()
+    .trim()
+    .max(500, 'รายละเอียดโปรเจกต์ต้องมีความยาวไม่เกิน 500 ตัวอักษร')
+    .nullable()
+    .optional()
+})
 
 function generateInviteCode(): string {
   return randomBytes(3).toString('hex').toUpperCase()
@@ -12,28 +25,15 @@ export default defineEventHandler(async (event) => {
   const userId = event.context.auth.user.id
 
   const body = await readBody(event)
-  const { name, description } = body
-
-  if (!name || !name.trim()) {
+  const parseResult = createProjectSchema.safeParse(body)
+  if (!parseResult.success) {
     throw createError({
       statusCode: 400,
-      message: 'กรุณากรอกชื่อโปรเจกต์ให้ครบถ้วน'
+      message: parseResult.error.issues?.[0]?.message || parseResult.error.message
     })
   }
-
-  if (name.trim().length > 50) {
-    throw createError({
-      statusCode: 400,
-      message: 'ชื่อโปรเจกต์ต้องมีความยาวไม่เกิน 50 ตัวอักษร'
-    })
-  }
-
-  if (description && description.trim().length > 500) {
-    throw createError({
-      statusCode: 400,
-      message: 'รายละเอียดโปรเจกต์ต้องมีความยาวไม่เกิน 500 ตัวอักษร'
-    })
-  }
+  const { name, description } = parseResult.data
+  const normalizedDescription = description && description.length > 0 ? description : null
 
   try {
     let result: any = null
@@ -49,8 +49,8 @@ export default defineEventHandler(async (event) => {
         result = await prisma.$transaction(async (tx) => {
           const newProject = await tx.project.create({
             data: {
-              name: name.trim(),
-              description: description ? description.trim() : null,
+              name,
+              description: normalizedDescription,
               ownerId: userId,
               inviteCode: inviteCode
             }

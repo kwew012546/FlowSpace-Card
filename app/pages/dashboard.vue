@@ -609,6 +609,8 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
+import { getStoredUserRaw, setStoredUser, clearStoredUser } from '~/utils/authStorage'
+
 definePageMeta({ middleware: 'auth', layout: 'workspace' })
 
 const {
@@ -738,7 +740,7 @@ onMounted(async () => {
     window.addEventListener('keydown', handleGlobalKeydown)
   }
 
-  const cachedUser = localStorage.getItem('user')
+  const cachedUser = getStoredUserRaw()
   if (cachedUser) {
     try {
       currentUser.value = JSON.parse(cachedUser)
@@ -752,15 +754,18 @@ onMounted(async () => {
     if (meRes.success) {
       const prevId = currentUser.value?.id
       currentUser.value = meRes.user
-      localStorage.setItem('user', JSON.stringify(meRes.user))
+      setStoredUser(meRes.user)
       if (!prevId || prevId !== meRes.user.id) {
         fetchProjects()
       }
       fetchNotifications()
     }
   } catch (error) {
-    localStorage.removeItem('user')
-    navigateTo('/login')
+    const status = error?.statusCode || error?.response?.status
+    if (status === 401) {
+      clearStoredUser()
+      navigateTo('/login')
+    }
   }
 })
 
@@ -897,7 +902,7 @@ const confirmLogout = async () => {
   try {
     await $fetch('/api/auth/logout', { method: 'POST' })
   } catch (e) {}
-  localStorage.removeItem('user')
+  clearStoredUser()
   navigateTo('/login')
 }
 </script>

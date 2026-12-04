@@ -104,10 +104,14 @@ export default defineEventHandler(async (event) => {
       await prisma.notification.create({
         data: {
           userId: assigneeId,
+          type: 'ASSIGNED',
+          projectId: Number(projectId),
+          taskId: newTask.id,
+          link: buildProjectPath(Number(projectId), newTask.id),
           title: 'ได้รับมอบหมายงานใหม่ 👤',
           message: `คุณได้รับมอบหมายงาน "${title.trim()}"`
         }
-      })
+      }).catch(() => {})
     }
 
     // ส่งสัญญาณ Real-time บรอดแคสต์อัปเดตคนในโปรเจกต์

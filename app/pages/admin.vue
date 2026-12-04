@@ -1094,6 +1094,8 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
+import { getStoredUserRaw, setStoredUser } from '~/utils/authStorage'
+
 definePageMeta({
   middleware: 'admin',
   layout: 'workspace'
@@ -1512,7 +1514,7 @@ const handleVisibilityOrFocus = () => {
 }
 
 onMounted(async () => {
-  const cachedUser = localStorage.getItem('user')
+  const cachedUser = getStoredUserRaw()
   if (cachedUser) {
     try {
       currentAdmin.value = JSON.parse(cachedUser)
@@ -1523,7 +1525,7 @@ onMounted(async () => {
     const meRes = await $fetch('/api/auth/me')
     if (meRes.success) {
       currentAdmin.value = meRes.user
-      localStorage.setItem('user', JSON.stringify(meRes.user))
+      setStoredUser(meRes.user)
     }
   } catch {}
 

@@ -12,7 +12,15 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as { id?: string; email?: string }
+    const decoded = jwt.verify(token, JWT_SECRET) as { id?: number | string; email?: string; type?: string }
+
+    // ป้องกัน Token Type Confusion: ยอมรับเฉพาะ token ที่ออกสำหรับ polling เท่านั้น
+    if (decoded.type !== 'email_verification_poll') {
+      throw createError({
+        statusCode: 400,
+        message: 'Invalid token type'
+      })
+    }
 
     if (!decoded.id && !decoded.email) {
       throw createError({
@@ -22,13 +30,14 @@ export default defineEventHandler(async (event) => {
     }
 
     const user = await prisma.user.findFirst({
-      where: decoded.id ? { id: decoded.id } : { email: decoded.email },
+      where: decoded.id ? { id: Number(decoded.id) } : { email: String(decoded.email).trim().toLowerCase() },
       select: {
         id: true,
         email: true,
         username: true,
         role: true,
-        isVerified: true
+        isVerified: true,
+        isBanned: true
       }
     })
 
@@ -36,6 +45,13 @@ export default defineEventHandler(async (event) => {
       throw createError({
         statusCode: 404,
         message: 'User not found'
+      })
+    }
+
+    if (user.isBanned) {
+      throw createError({
+        statusCode: 403,
+        message: 'บัญชีนี้ถูกระงับการใช้งานในระบบ'
       })
     }
 

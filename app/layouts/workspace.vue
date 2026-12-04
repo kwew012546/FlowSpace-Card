@@ -63,6 +63,9 @@
     <!-- Global Command Search (Ctrl+K) -->
     <CommandSearch />
 
+    <!-- Global Customize Sidebar & Theme Modal -->
+    <CustomizeSidebarModal />
+
     <!-- Global Quick Create Project Modal (Triggered from Sidebar +) -->
     <div
       v-if="isQuickCreateModalOpen"
@@ -210,6 +213,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { clearStoredUser } from '~/utils/authStorage'
 
 const {
   isMobileDrawerOpen,
@@ -225,6 +229,8 @@ const {
   refreshMyTaskCount,
   resetWorkspaceNav
 } = useWorkspaceNav()
+
+const { isCustomizeSidebarOpen } = useWorkspacePrefs()
 
 const quickCreateName = ref('')
 const quickCreateDesc = ref('')
@@ -298,7 +304,7 @@ const confirmLogout = async () => {
   try {
     await $fetch('/api/auth/logout', { method: 'POST' })
   } catch {}
-  try { localStorage.removeItem('user') } catch {}
+  clearStoredUser()
   resetWorkspaceNav()
   navigateTo('/login')
 }
@@ -315,6 +321,7 @@ const handleGlobalShortcut = (e: KeyboardEvent) => {
     return
   }
   if (e.key === 'Escape') {
+    if (isCustomizeSidebarOpen.value) isCustomizeSidebarOpen.value = false
     if (isQuickCreateModalOpen.value) closeQuickCreate()
     if (isQuickJoinModalOpen.value) closeQuickJoin()
     if (isLogoutModalOpen.value) isLogoutModalOpen.value = false

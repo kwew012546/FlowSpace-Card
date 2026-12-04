@@ -92,15 +92,22 @@
         <div
           v-for="item in filteredNotifications"
           :key="item.id"
-          @click="markSingleRead(item)"
+          data-testid="inbox-notification-item"
+          @click="handleNotificationClick(item)"
           class="rounded-2xl bg-white/95 dark:bg-slate-900/90 border p-4 transition-all cursor-pointer flex items-start justify-between gap-3 shadow-2xs hover:shadow-sm"
           :class="item.isRead
             ? 'border-stone-200/80 dark:border-slate-800 opacity-85'
             : 'border-amber-300/90 dark:border-amber-500/40 bg-amber-50/40 dark:bg-amber-500/5 border-l-4 border-l-amber-500'"
         >
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 mb-1">
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
               <span v-if="!item.isRead" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+              <span
+                v-if="item.type === 'MENTION'"
+                class="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-[10px] font-black uppercase tracking-wider shrink-0"
+              >
+                @Mention
+              </span>
               <h3 class="text-sm font-extrabold text-stone-900 dark:text-white truncate">
                 {{ item.title }}
               </h3>
@@ -167,6 +174,25 @@ const markSingleRead = async (item: { id: number; isRead: boolean }) => {
     await $fetch('/api/notifications', { method: 'PUT', body: { id: item.id } })
   } catch {
     refreshNotifications()
+  }
+}
+
+const handleNotificationClick = async (item: {
+  id: number
+  isRead: boolean
+  link?: string | null
+  projectId?: number | null
+  taskId?: number | null
+}) => {
+  await markSingleRead(item)
+  if (item.link && item.link.startsWith('/')) {
+    await navigateTo(item.link)
+    return
+  }
+  if (item.projectId && item.taskId) {
+    await navigateTo(`${buildProjectUrl(item.projectId)}?taskId=${item.taskId}`)
+  } else if (item.projectId) {
+    await navigateTo(buildProjectUrl(item.projectId))
   }
 }
 

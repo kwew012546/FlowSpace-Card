@@ -1,3 +1,13 @@
+import { z } from 'zod'
+
+const joinProjectSchema = z.object({
+  inviteCode: z.string({ message: 'กรุณากรอกรหัสเชิญเข้าห้อง' })
+    .trim()
+    .min(1, 'กรุณากรอกรหัสเชิญเข้าห้อง')
+    .max(32, 'รหัสเชิญยาวเกินกำหนด')
+    .transform(s => s.toUpperCase())
+})
+
 export default defineEventHandler(async (event) => {
   if (!event.context.auth?.user) {
     throw createError({ statusCode: 401, message: 'กรุณาเข้าสู่ระบบก่อนเข้าร่วมโปรเจกต์' })
@@ -5,16 +15,14 @@ export default defineEventHandler(async (event) => {
   const userId = event.context.auth.user.id
 
   const body = await readBody(event)
-  const { inviteCode } = body
-
-  if (!inviteCode || !inviteCode.trim()) {
+  const parseResult = joinProjectSchema.safeParse(body)
+  if (!parseResult.success) {
     throw createError({
       statusCode: 400,
-      message: 'กรุณากรอกรหัสเชิญเข้าห้อง'
+      message: parseResult.error.issues?.[0]?.message || parseResult.error.message
     })
   }
-
-  const cleanCode = inviteCode.trim().toUpperCase()
+  const { inviteCode: cleanCode } = parseResult.data
 
   // 1. ค้นหาโปรเจกต์ก่อนรัน Transaction ถ้าไม่เจอให้เตือนนิ่มๆ ไม่พ่นบั๊กแดง
   const project = await prisma.project.findUnique({
@@ -82,10 +90,14 @@ export default defineEventHandler(async (event) => {
       await prisma.notification.createMany({
         data: Array.from(recipientIds).map(rId => ({
           userId: rId,
+          type: 'TEAM',
+          projectId: project.id,
+          taskId: null,
+          link: buildProjectPath(project.id),
           title: 'มีสมาชิกใหม่เข้าร่วมโปรเจกต์ 👥',
           message: `${username} ได้เข้าร่วมโปรเจกต์ "${project.name}"`
         }))
-      })
+      }).catch(() => {})
     }
 
     // ส่งสัญญาณ Real-time บรอดแคสต์ให้อัปเดตสมาชิกและกล่องแจ้งเตือน

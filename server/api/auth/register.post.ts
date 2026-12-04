@@ -76,7 +76,7 @@ export default defineEventHandler(async (event) => {
 
     // 5. สร้าง JWT Verification Token (อายุ 15 นาที)
     const verificationToken = jwt.sign(
-      { email: newUser.email },
+      { email: newUser.email, type: 'email_verification' },
       JWT_SECRET,
       { expiresIn: '15m' }
     )
@@ -103,6 +103,9 @@ export default defineEventHandler(async (event) => {
       console.log('---------------------------------------------\n')
     }
 
+    const safeUsernameHtml = escapeHtml(newUser.username)
+    const safeEmailHtml = escapeHtml(newUser.email)
+
     const emailSent = await sendTransactionalEmail({
       to: newUser.email,
       subject: '[FlowSpace] ยืนยันที่อยู่อีเมลสำหรับบัญชีของคุณ',
@@ -113,14 +116,14 @@ export default defineEventHandler(async (event) => {
 <body style="margin:0;padding:24px;background-color:#f7f0e4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1917;">
   <div style="max-width:560px;margin:0 auto;padding:28px;border:1px solid #e7e5e4;border-radius:14px;background-color:#fdfaf5;">
     <h2 style="color:#b45309;margin-top:0;text-align:center;">ยินดีต้อนรับสู่ FlowSpace</h2>
-    <p style="font-size:15px;line-height:1.6;">สวัสดีคุณ <strong>${newUser.username}</strong>,</p>
+    <p style="font-size:15px;line-height:1.6;">สวัสดีคุณ <strong>${safeUsernameHtml}</strong>,</p>
     <p style="font-size:15px;line-height:1.6;">ขอบคุณที่ลงทะเบียนเข้าใช้งาน FlowSpace กรุณาคลิกปุ่มด้านล่างเพื่อยืนยันที่อยู่อีเมลและเปิดใช้งานบัญชีของคุณ (ลิงก์นี้มีอายุใช้งาน 15 นาที):</p>
     <div style="text-align:center;margin:28px 0;">
       <a href="${verifyUrl}" style="background-color:#d97706;color:#ffffff;padding:12px 28px;text-decoration:none;border-radius:10px;font-weight:bold;display:inline-block;font-size:15px;">ยืนยันที่อยู่อีเมล</a>
     </div>
     <p style="color:#57534e;font-size:13px;line-height:1.5;">หากปุ่มด้านบนไม่สามารถคลิกได้ คุณสามารถคัดลอกลิงก์ด้านล่างไปวางในแถบที่อยู่ของเบราว์เซอร์ได้โดยตรง:<br><a href="${verifyUrl}" style="color:#b45309;word-break:break-all;">${verifyUrl}</a></p>
     <hr style="border:none;border-top:1px solid #e7e5e4;margin:24px 0;" />
-    <p style="color:#78716c;font-size:12px;margin-bottom:0;">อีเมลฉบับนี้เป็นการแจ้งเตือนอัตโนมัติตามคำขอลงทะเบียนที่ ${newUser.email} บนระบบจัดการงาน FlowSpace หากคุณไม่ได้เป็นผู้ดำเนินการ คุณสามารถเพิกเฉยต่ออีเมลนี้ได้อย่างปลอดภัย</p>
+    <p style="color:#78716c;font-size:12px;margin-bottom:0;">อีเมลฉบับนี้เป็นการแจ้งเตือนอัตโนมัติตามคำขอลงทะเบียนที่ ${safeEmailHtml} บนระบบจัดการงาน FlowSpace หากคุณไม่ได้เป็นผู้ดำเนินการ คุณสามารถเพิกเฉยต่ออีเมลนี้ได้อย่างปลอดภัย</p>
   </div>
 </body>
 </html>`

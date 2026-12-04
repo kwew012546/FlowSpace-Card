@@ -1,4 +1,6 @@
 // app/middleware/admin.ts
+import { getStoredUserRaw } from '~/utils/authStorage'
+
 export default defineNuxtRouteMiddleware(() => {
   if (import.meta.server) {
     const user = useRequestEvent()?.context.auth?.user
@@ -13,7 +15,7 @@ export default defineNuxtRouteMiddleware(() => {
   if (import.meta.client) {
     if (useNuxtApp().isHydrating) return
 
-    const cachedUser = localStorage.getItem('user')
+    const cachedUser = getStoredUserRaw()
     if (!cachedUser) {
       return navigateTo('/login', { replace: true })
     }

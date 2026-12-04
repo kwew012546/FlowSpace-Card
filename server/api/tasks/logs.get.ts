@@ -1,11 +1,11 @@
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
-  const { taskId } = query
+  const taskId = Number(query.taskId)
 
-  if (!taskId) {
+  if (!Number.isInteger(taskId) || taskId <= 0) {
     throw createError({
       statusCode: 400,
-      message: 'กรุณาระบุไอดีของการ์ดงาน (taskId)'
+      message: 'กรุณาระบุไอดีของการ์ดงานให้ถูกต้อง (taskId)'
     })
   }
 
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   const userId = event.context.auth.user.id
 
   const task = await prisma.task.findUnique({
-    where: { id: Number(taskId) },
+    where: { id: taskId },
     select: { projectId: true }
   })
 
@@ -31,14 +31,13 @@ export default defineEventHandler(async (event) => {
   try {
     const logs = await prisma.taskLog.findMany({
       where: {
-        taskId: Number(taskId)
+        taskId
       },
       include: {
         user: {
           select: {
             id: true,
             username: true,
-            email: true,
             role: true
           }
         }

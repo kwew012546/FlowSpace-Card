@@ -1,11 +1,21 @@
 import { z } from 'zod'
 
 const createCommentSchema = z.object({
-  taskId: z.union([z.number(), z.string()]).transform(Number),
-  content: z.string().min(1, 'กรุณากรอกข้อความความคิดเห็น').max(500, 'คอมเมนต์ยาวเกินไป')
+  taskId: z.union([z.number(), z.string()])
+    .transform(Number)
+    .refine(n => Number.isInteger(n) && n > 0, 'รหัสการ์ดงานไม่ถูกต้อง'),
+  content: z.string({ message: 'กรุณากรอกข้อความความคิดเห็น' })
+    .trim()
+    .min(1, 'กรุณากรอกข้อความความคิดเห็น')
+    .max(500, 'คอมเมนต์ยาวเกินไป')
 })
 
 export default defineEventHandler(async (event) => {
+  if (!event.context.auth?.user) {
+    throw createError({ statusCode: 401, message: 'กรุณาเข้าสู่ระบบ' })
+  }
+  const userId = event.context.auth.user.id
+
   const body = await readBody(event)
   const parseResult = createCommentSchema.safeParse(body)
 
@@ -13,11 +23,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: parseResult.error.issues?.[0]?.message || parseResult.error.message })
   }
   const { taskId, content } = parseResult.data
-
-  if (!event.context.auth?.user) {
-    throw createError({ statusCode: 401, message: 'กรุณาเข้าสู่ระบบ' })
-  }
-  const userId = event.context.auth.user.id
 
   const task = await prisma.task.findUnique({ where: { id: taskId } })
   if (!task) {
@@ -56,6 +61,29 @@ export default defineEventHandler(async (event) => {
       details: `แสดงความเห็น: "${content.substring(0, 30)}${content.length > 30 ? '...' : ''}"`
     }
   })
+
+  // แจ้งเตือนผู้ที่ถูก @mention ในคอมเมนต์ (จำกัดเฉพาะสมาชิกในโปรเจกต์)
+  const mentionedUsernames = extractMentionUsernames(comment.content)
+  if (mentionedUsernames.length > 0) {
+    const recipients = await resolveMentionRecipients(task.projectId, userId, mentionedUsernames)
+    if (recipients.length > 0) {
+      const actorUsername = event.context.auth.user.username || comment.user?.username || 'สมาชิก'
+      const preview = comment.content.length > 80
+        ? `${comment.content.slice(0, 80)}...`
+        : comment.content
+      await prisma.notification.createMany({
+        data: recipients.map(r => ({
+          userId: r.id,
+          type: 'MENTION',
+          projectId: task.projectId,
+          taskId: task.id,
+          link: buildProjectPath(task.projectId, task.id),
+          title: 'มีคนกล่าวถึงคุณในความคิดเห็น 💬',
+          message: `${actorUsername} กล่าวถึงคุณในงาน "${task.title}": "${preview}"`
+        }))
+      }).catch(() => {})
+    }
+  }
 
   broadcastProjectUpdate(task.projectId, 'TASKS_UPDATED')
 

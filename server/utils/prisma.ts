@@ -32,6 +32,24 @@ export function ensureDbSchema(): Promise<void> {
         await prisma.$executeRawUnsafe(
           `ALTER TABLE "Task" ADD COLUMN IF NOT EXISTS "position" INTEGER NOT NULL DEFAULT 0;`
         )
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "Notification" ADD COLUMN IF NOT EXISTS "type" TEXT NOT NULL DEFAULT 'SYSTEM';`
+        )
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "Notification" ADD COLUMN IF NOT EXISTS "projectId" INTEGER;`
+        )
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "Notification" ADD COLUMN IF NOT EXISTS "taskId" INTEGER;`
+        )
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "Notification" ADD COLUMN IF NOT EXISTS "link" TEXT;`
+        )
+        await prisma.$executeRawUnsafe(
+          `CREATE INDEX IF NOT EXISTS "Notification_userId_isRead_idx" ON "Notification"("userId", "isRead");`
+        )
+        await prisma.$executeRawUnsafe(
+          `CREATE INDEX IF NOT EXISTS "Notification_projectId_idx" ON "Notification"("projectId");`
+        )
         // ตั้งค่าเจ้าของระบบให้เป็น ADMIN อัตโนมัติบน Production DB
         await prisma.$executeRawUnsafe(`
           UPDATE "User"

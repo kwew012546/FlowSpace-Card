@@ -11,9 +11,21 @@ export default defineEventHandler(async (event) => {
   }
 
   const userId = Number(authUser.id)
+  const isAdmin = authUser.role === 'ADMIN'
   const query = getQuery(event)
   const scope = query.scope === 'all' ? 'all' : 'mine'
-  const filterProjectId = query.projectId ? Number(query.projectId) : null
+
+  let filterProjectId: number | null = null
+  if (query.projectId !== undefined && String(query.projectId).trim() !== '') {
+    const parsedProjectId = Number(query.projectId)
+    if (!Number.isInteger(parsedProjectId) || parsedProjectId <= 0) {
+      throw createError({
+        statusCode: 400,
+        message: 'รหัสโปรเจกต์ไม่ถูกต้อง'
+      })
+    }
+    filterProjectId = parsedProjectId
+  }
 
   try {
     // 1. ดึงโปรเจกต์ทั้งหมดที่ผู้ใช้เป็น Owner หรือ Member พร้อม Role.permissions ใน 1 Query
@@ -53,8 +65,8 @@ export default defineEventHandler(async (event) => {
       projectPermMap.set(p.id, {
         name: p.name,
         isOwner,
-        canEdit: isOwner || perms.includes('EDIT_TASK') || perms.includes('MANAGE_PROJECT'),
-        canMove: isOwner || perms.includes('MOVE_TASK') || perms.includes('EDIT_TASK') || perms.includes('MANAGE_PROJECT')
+        canEdit: isAdmin || isOwner || perms.includes('CREATE_TASK') || perms.includes('MANAGE_PROJECT'),
+        canMove: isAdmin || isOwner || perms.includes('MOVE_TASK') || perms.includes('CREATE_TASK') || perms.includes('MANAGE_PROJECT')
       })
     }
 

@@ -8,6 +8,18 @@ interface TransactionalEmailOptions {
 }
 
 /**
+ * ป้องกัน HTML Injection เมื่อแทรกข้อมูลผู้ใช้ (เช่น username, email) ลงในเทมเพลตอีเมล HTML
+ */
+export function escapeHtml(input: string | null | undefined): string {
+  return String(input ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
  * ส่งอีเมลระบบแบบ Transactional ที่ปรับแต่งตามมาตรฐาน Anti-Spam (Gmail / Outlook / Yahoo)
  * เพื่อให้จดหมายเข้าสู่กล่องข้อความหลัก (Inbox) แทนที่จะถูกคัดกรองไปที่จดหมายขยะ (Spam/Junk):
  * 1. แนบทั้ง Plain-Text (text/plain) และ HTML (text/html) แบบ multipart/alternative เสมอ
