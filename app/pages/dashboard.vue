@@ -738,7 +738,7 @@ onMounted(async () => {
     window.addEventListener('keydown', handleGlobalKeydown)
   }
 
-  const cachedUser = localStorage.getItem('user')
+  const cachedUser = getStoredUserRaw()
   if (cachedUser) {
     try {
       currentUser.value = JSON.parse(cachedUser)
@@ -752,14 +752,14 @@ onMounted(async () => {
     if (meRes.success) {
       const prevId = currentUser.value?.id
       currentUser.value = meRes.user
-      localStorage.setItem('user', JSON.stringify(meRes.user))
+      setStoredUser(meRes.user)
       if (!prevId || prevId !== meRes.user.id) {
         fetchProjects()
       }
       fetchNotifications()
     }
   } catch (error) {
-    localStorage.removeItem('user')
+    clearStoredUser()
     navigateTo('/login')
   }
 })

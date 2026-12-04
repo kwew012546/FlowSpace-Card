@@ -13,7 +13,7 @@ export default defineNuxtRouteMiddleware(() => {
   if (import.meta.client) {
     if (useNuxtApp().isHydrating) return
 
-    const cachedUser = localStorage.getItem('user')
+    const cachedUser = getStoredUserRaw()
     if (!cachedUser) {
       return navigateTo('/login', { replace: true })
     }

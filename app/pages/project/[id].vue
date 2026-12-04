@@ -2293,7 +2293,7 @@ onMounted(async () => {
   isComponentMounted = true
 
   // ดึงข้อมูลผู้ใช้เบื้องต้นจากเครื่องทันทีเพื่อไม่ให้หน้าจอกระพริบระหว่างรอ API
-  const cachedUser = localStorage.getItem('user')
+  const cachedUser = getStoredUserRaw()
   if (cachedUser) {
     try {
       currentUser.value = JSON.parse(cachedUser)
@@ -2305,14 +2305,14 @@ onMounted(async () => {
     const meRes = await $fetch('/api/auth/me')
     if (meRes?.success && meRes.user) {
       currentUser.value = meRes.user
-      localStorage.setItem('user', JSON.stringify(meRes.user))
+      setStoredUser(meRes.user)
     } else {
-      localStorage.removeItem('user')
+      clearStoredUser()
       navigateTo('/login')
       return
     }
   } catch (err) {
-    localStorage.removeItem('user')
+    clearStoredUser()
     navigateTo('/login')
     return
   }

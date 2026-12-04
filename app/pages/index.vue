@@ -12,7 +12,7 @@ definePageMeta({
         return navigateTo(user ? '/dashboard' : '/login', { replace: true })
       }
       if (import.meta.client) {
-        const user = localStorage.getItem('user')
+        const user = getStoredUserRaw()
         return navigateTo(user ? '/dashboard' : '/login', { replace: true })
       }
     }

@@ -116,7 +116,7 @@ export const useWorkspaceNav = () => {
     // Hydrate cached user instantly for snappy UI
     if (!currentUser.value) {
       try {
-        const cached = localStorage.getItem('user')
+        const cached = getStoredUserRaw()
         if (cached) currentUser.value = JSON.parse(cached)
       } catch {}
     }
@@ -126,9 +126,7 @@ export const useWorkspaceNav = () => {
       if (meRes?.success && meRes.user) {
         const changedUser = !currentUser.value || currentUser.value.id !== meRes.user.id
         currentUser.value = meRes.user
-        try {
-          localStorage.setItem('user', JSON.stringify(meRes.user))
-        } catch {}
+        setStoredUser(meRes.user)
 
         if (forceRefresh || changedUser || !hasLoadedProjects.value) {
           await Promise.all([
@@ -142,7 +140,7 @@ export const useWorkspaceNav = () => {
       }
     } catch (err: any) {
       if (err?.statusCode === 401 || err?.response?.status === 401) {
-        try { localStorage.removeItem('user') } catch {}
+        clearStoredUser()
         currentUser.value = null
         projects.value = []
         notifications.value = []

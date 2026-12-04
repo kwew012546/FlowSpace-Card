@@ -16,11 +16,11 @@ export default defineNuxtRouteMiddleware((to) => {
   if (import.meta.client) {
     // shortcut: trust SSR route decision during hydration so Vue never hydrates page B onto page A's DOM
     if (useNuxtApp().isHydrating) {
-      if (isAuthPage) localStorage.removeItem('user')
+      if (isAuthPage) clearStoredUser()
       return
     }
 
-    const user = localStorage.getItem('user')
+    const user = getStoredUserRaw()
 
     // ถ้าไม่มีข้อมูลยูสเซอร์ในเครื่อง ให้ดีดไปหน้าล็อกอินเสมอ
     if (!user && !isPublic) {

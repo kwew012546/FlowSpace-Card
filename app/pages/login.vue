@@ -247,6 +247,28 @@
             </div>
           </div>
 
+          <!-- Remember Me Option (Default: Unchecked for shared-device safety) -->
+          <label
+            for="login-remember-me"
+            class="flex items-start gap-2.5 min-h-[44px] py-1.5 px-1 rounded-xl cursor-pointer select-none group"
+          >
+            <input
+              id="login-remember-me"
+              v-model="rememberMe"
+              data-testid="login-remember-me"
+              type="checkbox"
+              class="mt-0.5 w-4 h-4 rounded border-stone-300 dark:border-slate-600 text-amber-600 focus:ring-2 focus:ring-amber-500/30 cursor-pointer shrink-0 accent-amber-500"
+            />
+            <span class="text-xs leading-snug">
+              <span class="font-bold text-stone-700 dark:text-slate-200 group-hover:text-amber-800 dark:group-hover:text-amber-300 transition-colors block">
+                ลงชื่อเข้าใช้ค้างไว้ (7 วัน)
+              </span>
+              <span class="text-[11px] text-stone-400 dark:text-slate-500 font-medium block">
+                ไม่ติ๊กจะออกจากระบบอัตโนมัติเมื่อปิดเบราว์เซอร์ (ปลอดภัยสำหรับเครื่องสาธารณะ)
+              </span>
+            </span>
+          </label>
+
           <!-- Feedback Alert & Humane Recovery (Rule 8) -->
           <div v-if="message" role="alert" aria-live="polite" class="space-y-2.5 pt-1">
             <div 
@@ -323,6 +345,7 @@ definePageMeta({
 
 const email = ref('')
 const password = ref('')
+const rememberMe = ref(false)
 const isPasswordVisible = ref(false)
 const message = ref('')
 const isSuccess = ref(false)
@@ -363,12 +386,13 @@ const handleLogin = async () => {
       method: 'POST',
       body: { 
         email: email.value.trim(), 
-        password: password.value
+        password: password.value,
+        rememberMe: rememberMe.value
       }
     })
     isSuccess.value = true
     message.value = response.message
-    localStorage.setItem('user', JSON.stringify(response.user))
+    setStoredUser(response.user, rememberMe.value)
     setTimeout(() => { navigateTo('/') }, 800)
   } catch (error) {
     isSuccess.value = false

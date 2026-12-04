@@ -303,7 +303,7 @@ const confirmLogout = async () => {
   try {
     await $fetch('/api/auth/logout', { method: 'POST' })
   } catch {}
-  try { localStorage.removeItem('user') } catch {}
+  clearStoredUser()
   resetWorkspaceNav()
   navigateTo('/login')
 }
