@@ -599,14 +599,36 @@
                   <label for="tpl-target-column" class="block text-xs font-bold text-stone-700 dark:text-slate-300 mb-1.5">
                     คอลัมน์ปลายทาง *
                   </label>
+                  <div
+                    v-if="columnsLoadError"
+                    class="min-h-[44px] px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 flex items-center justify-between gap-2"
+                  >
+                    <span class="text-xs font-semibold text-rose-700 dark:text-rose-300">{{ columnsLoadError }}</span>
+                    <button
+                      type="button"
+                      @click="loadColumnsForProject(targetProjectId)"
+                      class="text-xs font-extrabold text-rose-700 dark:text-rose-200 underline shrink-0 cursor-pointer"
+                    >
+                      ลองใหม่
+                    </button>
+                  </div>
+                  <div
+                    v-else-if="!isLoadingColumns && columnsLoaded && targetColumns.length === 0"
+                    data-testid="template-target-column-auto"
+                    class="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-2 leading-snug"
+                  >
+                    <span class="shrink-0" aria-hidden="true">✨</span>
+                    <span>Space นี้ยังไม่มีคอลัมน์ — ระบบจะสร้างคอลัมน์ <strong>"To Do"</strong> ให้อัตโนมัติ</span>
+                  </div>
                   <select
+                    v-else
                     id="tpl-target-column"
                     v-model="targetColumnId"
                     data-testid="template-target-column-select"
                     :disabled="isLoadingColumns || targetColumns.length === 0"
                     class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-stone-50 dark:bg-slate-950 border border-stone-200 dark:border-slate-700 text-xs sm:text-sm font-semibold focus:outline-none focus:border-amber-500 disabled:opacity-60"
                   >
-                    <option v-if="isLoadingColumns" :value="null">กำลังโหลดคอลัมน์...</option>
+                    <option v-if="showColumnsLoading" :value="null">กำลังโหลดคอลัมน์...</option>
                     <option v-for="c in targetColumns" :key="c.id" :value="c.id">{{ c.title }}</option>
                   </select>
                 </div>
@@ -633,7 +655,7 @@
                 <button
                   type="submit"
                   data-testid="template-use-task-btn"
-                  :disabled="isSubmitting || !taskTitle.trim() || !targetProjectId || !targetColumnId"
+                  :disabled="!canSubmitTask"
                   class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 text-white text-sm font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer transition-[transform,opacity] duration-150 ease-out active:scale-[0.98]"
                 >
                   <span v-if="isSubmitting" class="inline-block animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" aria-hidden="true"></span>
@@ -649,7 +671,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ALL_TEMPLATES,
@@ -694,7 +716,18 @@ const targetProjectId = ref<number | null>(null)
 const targetColumnId = ref<number | null>(null)
 const targetColumns = ref<Array<{ id: number; title: string }>>([])
 const isLoadingColumns = ref(false)
+const showColumnsLoading = ref(false)
+const columnsLoaded = ref(false)
+const columnsLoadError = ref('')
 const taskTitle = ref('')
+let columnsLoadTimer: ReturnType<typeof setTimeout> | null = null
+let columnsLoadSeq = 0
+
+const canSubmitTask = computed(() => {
+  if (isSubmitting.value || !taskTitle.value.trim() || !targetProjectId.value) return false
+  if (isLoadingColumns.value || columnsLoadError.value) return false
+  return Boolean(targetColumnId.value) || (columnsLoaded.value && targetColumns.value.length === 0)
+})
 
 const scopeTabs = computed(() => [
   { id: 'featured' as const, label: '⭐ แนะนำ (Featured)', count: ALL_TEMPLATES.filter(t => t.featured).length },
@@ -757,24 +790,57 @@ const resetFilters = () => {
   searchQuery.value = ''
 }
 
+const clearColumnsLoadTimer = () => {
+  if (columnsLoadTimer) {
+    clearTimeout(columnsLoadTimer)
+    columnsLoadTimer = null
+  }
+}
+
 const loadColumnsForProject = async (projectId: number | null) => {
+  const seq = ++columnsLoadSeq
+  clearColumnsLoadTimer()
   targetColumns.value = []
   targetColumnId.value = null
-  if (!projectId) return
+  columnsLoaded.value = false
+  columnsLoadError.value = ''
+  showColumnsLoading.value = false
+  if (!projectId) {
+    isLoadingColumns.value = false
+    return
+  }
   isLoadingColumns.value = true
+  // หน่วงแสดงข้อความกำลังโหลด 150ms เพื่อลดอาการกระพริบเมื่อ API ตอบกลับเร็ว
+  columnsLoadTimer = setTimeout(() => {
+    if (seq === columnsLoadSeq && isLoadingColumns.value) {
+      showColumnsLoading.value = true
+    }
+  }, 150)
   try {
     const res: any = await $fetch(`/api/columns?projectId=${projectId}`)
+    if (seq !== columnsLoadSeq) return
     const cols = Array.isArray(res?.data) ? res.data : (Array.isArray(res?.columns) ? res.columns : [])
     targetColumns.value = cols.map((c: any) => ({ id: c.id, title: c.title }))
     if (targetColumns.value.length > 0) {
       targetColumnId.value = targetColumns.value[0]!.id
     }
+    columnsLoaded.value = true
   } catch {
+    if (seq !== columnsLoadSeq) return
     targetColumns.value = []
+    columnsLoadError.value = 'โหลดรายชื่อคอลัมน์ไม่สำเร็จ'
   } finally {
-    isLoadingColumns.value = false
+    if (seq === columnsLoadSeq) {
+      clearColumnsLoadTimer()
+      isLoadingColumns.value = false
+      showColumnsLoading.value = false
+    }
   }
 }
+
+onBeforeUnmount(() => {
+  clearColumnsLoadTimer()
+})
 
 const selectTemplate = (tpl: FlowSpaceTemplate) => {
   selectedTemplate.value = tpl
@@ -848,15 +914,34 @@ const submitCreateSpace = async () => {
 
 const submitCreateTask = async () => {
   const tpl = selectedTemplate.value
-  if (!tpl || tpl.kind !== 'task' || !taskTitle.value.trim() || !targetProjectId.value || !targetColumnId.value || isSubmitting.value) return
+  if (!tpl || tpl.kind !== 'task' || !canSubmitTask.value || !targetProjectId.value) return
   isSubmitting.value = true
   submitError.value = ''
   try {
+    let columnIdToUse = targetColumnId.value
+    if (!columnIdToUse && columnsLoaded.value && targetColumns.value.length === 0) {
+      const colRes: any = await $fetch('/api/columns/create', {
+        method: 'POST',
+        body: {
+          projectId: targetProjectId.value,
+          title: 'To Do'
+        }
+      })
+      const createdId = colRes?.data?.id
+      if (!createdId) {
+        throw new Error('ไม่สามารถสร้างคอลัมน์เริ่มต้นได้')
+      }
+      columnIdToUse = createdId
+      targetColumns.value = [{ id: createdId, title: colRes.data.title || 'To Do' }]
+      targetColumnId.value = createdId
+    }
+    if (!columnIdToUse) return
+
     const res: any = await $fetch('/api/tasks', {
       method: 'POST',
       body: {
         projectId: targetProjectId.value,
-        columnId: targetColumnId.value,
+        columnId: columnIdToUse,
         title: taskTitle.value.trim(),
         description: tpl.taskDescription,
         priority: tpl.defaultPriority,
@@ -872,7 +957,7 @@ const submitCreateTask = async () => {
       await navigateTo(`${destUrl}?taskId=${res.data.id}`)
     }
   } catch (err: any) {
-    submitError.value = err?.data?.message || 'ไม่สามารถสร้างการ์ดงานได้ กรุณาตรวจสอบสิทธิ์ในโปรเจกต์นี้'
+    submitError.value = err?.data?.message || err?.message || 'ไม่สามารถสร้างการ์ดงานได้ กรุณาตรวจสอบสิทธิ์ในโปรเจกต์นี้'
   } finally {
     isSubmitting.value = false
   }
