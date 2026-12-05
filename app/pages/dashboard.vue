@@ -71,13 +71,13 @@
         <!-- 3-Card Bento KPI Overview Strip (Shown when user has projects) -->
         <div v-if="!isLoading && projects.length > 0" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-3.5 pt-3.5 border-t border-stone-200/70 dark:border-slate-800">
           <!-- KPI 1: Total Workspaces -->
-          <div class="rounded-2xl bg-stone-50/90 border border-stone-200/80 p-3 sm:p-3.5 flex items-center justify-between gap-3">
+          <div class="rounded-2xl bg-stone-50/90 dark:bg-slate-950/70 border border-stone-200/80 dark:border-slate-700/80 p-3 sm:p-3.5 flex items-center justify-between gap-3">
             <div>
-              <p class="text-[11px] font-bold text-stone-400 uppercase tracking-wider">เวิร์กสเปซทั้งหมด</p>
-              <p class="text-xl sm:text-2xl font-black text-stone-800 tabular-nums mt-0.5">{{ projects.length }}</p>
-              <p class="text-[11px] font-semibold text-stone-500 mt-0.5">โปรเจกต์ที่คุณเข้าถึงได้</p>
+              <p class="text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider">เวิร์กสเปซทั้งหมด</p>
+              <p class="text-xl sm:text-2xl font-black text-stone-900 dark:text-white tabular-nums mt-0.5">{{ projects.length }}</p>
+              <p class="text-[11px] font-semibold text-stone-500 dark:text-slate-400 mt-0.5">โปรเจกต์ที่คุณเข้าถึงได้</p>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-600 flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
               </svg>
@@ -85,13 +85,13 @@
           </div>
 
           <!-- KPI 2: Owned Workspaces -->
-          <div class="rounded-2xl bg-stone-50/90 border border-stone-200/80 p-3 sm:p-3.5 flex items-center justify-between gap-3">
+          <div class="rounded-2xl bg-stone-50/90 dark:bg-slate-950/70 border border-stone-200/80 dark:border-slate-700/80 p-3 sm:p-3.5 flex items-center justify-between gap-3">
             <div>
-              <p class="text-[11px] font-bold text-stone-400 uppercase tracking-wider">คุณเป็นเจ้าของ (Owner)</p>
-              <p class="text-xl sm:text-2xl font-black text-amber-700 tabular-nums mt-0.5">{{ ownedCount }}</p>
-              <p class="text-[11px] font-semibold text-stone-500 mt-0.5">สิทธิ์จัดการบอร์ดเต็มรูปแบบ</p>
+              <p class="text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider">คุณเป็นเจ้าของ (Owner)</p>
+              <p class="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-400 tabular-nums mt-0.5">{{ ownedCount }}</p>
+              <p class="text-[11px] font-semibold text-stone-500 dark:text-slate-400 mt-0.5">สิทธิ์จัดการบอร์ดเต็มรูปแบบ</p>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-400/30 text-orange-500 flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-400/30 text-orange-500 dark:text-orange-400 flex items-center justify-center shrink-0">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
               </svg>
@@ -99,13 +99,13 @@
           </div>
 
           <!-- KPI 3: Team Collaborations -->
-          <div class="rounded-2xl bg-stone-50/90 border border-stone-200/80 p-3 sm:p-3.5 flex items-center justify-between gap-3">
+          <div class="rounded-2xl bg-stone-50/90 dark:bg-slate-950/70 border border-stone-200/80 dark:border-slate-700/80 p-3 sm:p-3.5 flex items-center justify-between gap-3">
             <div>
-              <p class="text-[11px] font-bold text-stone-400 uppercase tracking-wider">ร่วมทีม (Member)</p>
-              <p class="text-xl sm:text-2xl font-black text-emerald-600 tabular-nums mt-0.5">{{ memberCount }}</p>
-              <p class="text-[11px] font-semibold text-stone-500 mt-0.5">โปรเจกต์ที่เข้าร่วมกับทีม</p>
+              <p class="text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider">ร่วมทีม (Member)</p>
+              <p class="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">{{ memberCount }}</p>
+              <p class="text-[11px] font-semibold text-stone-500 dark:text-slate-400 mt-0.5">โปรเจกต์ที่เข้าร่วมกับทีม</p>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-500 flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
               </svg>
