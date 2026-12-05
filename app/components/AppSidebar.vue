@@ -474,6 +474,17 @@
       </button>
       <button
         type="button"
+        data-testid="sidebar-open-templates"
+        @click="triggerTemplateCenter"
+        class="w-full min-h-[40px] px-2.5 py-2 rounded-lg text-xs font-bold text-stone-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer text-left"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+        </svg>
+        <span>เลือกจาก Template Center</span>
+      </button>
+      <button
+        type="button"
         @click="triggerQuickJoin"
         class="w-full min-h-[40px] px-2.5 py-2 rounded-lg text-xs font-bold text-stone-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer text-left"
       >
@@ -497,6 +508,7 @@ const {
   isCommandSearchOpen,
   isQuickCreateModalOpen,
   isQuickJoinModalOpen,
+  isTemplateCenterOpen,
   isLogoutModalOpen,
   currentUser,
   projects,
@@ -559,6 +571,12 @@ const triggerQuickJoin = () => {
   isAddMenuOpen.value = false
   isMobileDrawerOpen.value = false
   isQuickJoinModalOpen.value = true
+}
+
+const triggerTemplateCenter = () => {
+  isAddMenuOpen.value = false
+  isMobileDrawerOpen.value = false
+  isTemplateCenterOpen.value = true
 }
 
 // ปิด Mobile Drawer และ Popover อัตโนมัติเมื่อเปลี่ยนหน้าหรือพับ/กาง Sidebar

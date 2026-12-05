@@ -48,6 +48,7 @@ export const useWorkspaceNav = () => {
   // Global Quick Modals (เรียกจาก Sidebar หรือ Ctrl+K ได้จากทุกหน้า)
   const isQuickCreateModalOpen = useState<boolean>('fs-quick-create-project-open', () => false)
   const isQuickJoinModalOpen = useState<boolean>('fs-quick-join-project-open', () => false)
+  const isTemplateCenterOpen = useState<boolean>('fs-template-center-open', () => false)
   const isLogoutModalOpen = useState<boolean>('fs-logout-modal-open', () => false)
 
   // Shared Domain Data
@@ -159,6 +160,7 @@ export const useWorkspaceNav = () => {
     hasLoadedProjects.value = false
     isMobileDrawerOpen.value = false
     isCommandSearchOpen.value = false
+    isTemplateCenterOpen.value = false
   }
 
   // สีไอคอนประจำโปรเจกต์แบบ Deterministic (สม่ำเสมอทุกหน้า)
@@ -182,6 +184,7 @@ export const useWorkspaceNav = () => {
     isCommandSearchOpen,
     isQuickCreateModalOpen,
     isQuickJoinModalOpen,
+    isTemplateCenterOpen,
     isLogoutModalOpen,
     currentUser,
     projects,

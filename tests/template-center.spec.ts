@@ -1,0 +1,135 @@
+import { expect, test } from '@playwright/test'
+import { authenticateContext } from './helpers/auth'
+import {
+  cleanupRunFixtures,
+  createFixtureTracker,
+  createTestProject,
+  createTestUser,
+  disconnectPrisma,
+  getPrisma,
+  makeRunPrefix,
+} from './helpers/fixtures'
+
+test.describe('FlowSpace Template Center (Space & Task Templates)', () => {
+  const tracker = createFixtureTracker()
+
+  test.afterEach(async () => {
+    await cleanupRunFixtures(tracker)
+  })
+
+  test.afterAll(async () => {
+    await disconnectPrisma()
+  })
+
+  test('creates a Calendar-view Space from Content Studio template with columns, labels, and starter tasks', async ({
+    page,
+    context,
+  }) => {
+    const prisma = getPrisma()
+    const prefix = makeRunPrefix('tpls')
+    const user = await createTestUser(prefix, { suffix: 'own', tracker })
+
+    await authenticateContext(context, page, user)
+    await page.goto('/dashboard', { waitUntil: 'networkidle' })
+
+    await page.locator('[data-testid="empty-open-templates"]').click()
+    const modal = page.locator('[data-testid="template-center-modal"]')
+    await expect(modal).toBeVisible()
+
+    // Filter by Calendar view & search
+    await modal.locator('[data-testid="template-view-calendar"]').click()
+    await modal.locator('[data-testid="template-search-input"]').fill('Content Studio')
+
+    const contentCard = modal.locator('[data-testid="template-card-content-studio"]')
+    await expect(contentCard).toBeVisible()
+    await contentCard.click()
+
+    const spaceNameInput = modal.locator('[data-testid="template-space-name-input"]')
+    const customSpaceName = `${prefix}_ContentCal`
+    await spaceNameInput.fill('')
+    await spaceNameInput.fill(customSpaceName)
+
+    const createResPromise = page.waitForResponse(
+      (resp) => resp.url().includes('/api/projects/create') && resp.request().method() === 'POST'
+    )
+    await modal.locator('[data-testid="template-use-space-btn"]').click()
+
+    const createRes = await createResPromise
+    expect(createRes.status()).toBe(200)
+    const createJson = await createRes.json()
+    expect(createJson.defaultView).toBe('calendar')
+    const createdProjectId = createJson.project.id as number
+    tracker.projectIds.push(createdProjectId)
+
+    // Redirects straight into Calendar View
+    await expect(page).toHaveURL(/view=calendar/, { timeout: 10000 })
+
+    // Verify seeded columns, labels, tasks, and subtasks in DB
+    const dbProject = await prisma.project.findUnique({
+      where: { id: createdProjectId },
+      include: {
+        columns: { orderBy: { position: 'asc' } },
+        labels: true,
+        tasks: { include: { subtasks: true } },
+      },
+    })
+    expect(dbProject?.columns.map((c) => c.title)).toEqual([
+      'ไอเดีย',
+      'เขียนสคริปต์',
+      'ถ่ายทำ/ตัดต่อ',
+      'รอตรวจ',
+      'โพสต์แล้ว',
+    ])
+    expect(dbProject?.labels.length).toBe(4)
+    expect(dbProject?.tasks.length).toBe(2)
+    expect(dbProject?.tasks.some((t) => t.subtasks.length >= 3)).toBe(true)
+  })
+
+  test('creates a Task with 8 subtasks from Event Promotion Task Template into existing Space', async ({
+    page,
+    context,
+  }) => {
+    const prisma = getPrisma()
+    const prefix = makeRunPrefix('tplt')
+    const user = await createTestUser(prefix, { suffix: 'tsk', tracker })
+    const { project } = await createTestProject(user.id, prefix, { tracker })
+
+    await authenticateContext(context, page, user)
+    await page.goto('/dashboard', { waitUntil: 'networkidle' })
+    await expect(page.locator('main')).toContainText(project.name)
+
+    await page.locator('[data-testid="dashboard-open-templates"]').click()
+    const modal = page.locator('[data-testid="template-center-modal"]')
+    await expect(modal).toBeVisible()
+
+    await modal.locator('[data-testid="template-scope-task"]').click()
+    const eventPromoCard = modal.locator('[data-testid="template-card-task-event-promotion"]')
+    await expect(eventPromoCard).toBeVisible()
+    await eventPromoCard.click()
+
+    const titleInput = modal.locator('[data-testid="template-task-title-input"]')
+    const customTaskTitle = `${prefix}_EventPromoTask`
+    await titleInput.fill('')
+    await titleInput.fill(customTaskTitle)
+
+    // Wait for columns dropdown to be populated
+    const colSelect = modal.locator('[data-testid="template-target-column-select"]')
+    await expect(colSelect).toBeEnabled()
+
+    const createTaskPromise = page.waitForResponse(
+      (resp) => resp.url().endsWith('/api/tasks') && resp.request().method() === 'POST'
+    )
+    await modal.locator('[data-testid="template-use-task-btn"]').click()
+
+    const createTaskRes = await createTaskPromise
+    expect(createTaskRes.status()).toBe(200)
+    const createdTask = (await createTaskRes.json()).data
+
+    // Deep-links directly into the board with task modal open
+    await expect(page).toHaveURL(new RegExp(`taskId=${createdTask.id}`), { timeout: 10000 })
+    await expect(page.locator('[data-testid="task-modal"]')).toBeVisible()
+
+    const dbSubtasks = await prisma.subtask.findMany({ where: { taskId: createdTask.id } })
+    expect(dbSubtasks.length).toBe(8)
+  })
+})

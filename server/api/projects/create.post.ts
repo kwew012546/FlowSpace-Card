@@ -1,6 +1,7 @@
 // server/api/projects/create.post.ts
 import { randomBytes } from 'crypto'
 import { z } from 'zod'
+import { findSpaceTemplateById } from '~~/shared/templates/catalog'
 
 const createProjectSchema = z.object({
   name: z.string({ message: 'กรุณากรอกชื่อโปรเจกต์ให้ครบถ้วน' })
@@ -11,7 +12,9 @@ const createProjectSchema = z.object({
     .trim()
     .max(500, 'รายละเอียดโปรเจกต์ต้องมีความยาวไม่เกิน 500 ตัวอักษร')
     .nullable()
-    .optional()
+    .optional(),
+  templateId: z.string().trim().max(64).nullable().optional(),
+  includeStarterTasks: z.boolean().optional().default(true)
 })
 
 function generateInviteCode(): string {
@@ -32,8 +35,9 @@ export default defineEventHandler(async (event) => {
       message: parseResult.error.issues?.[0]?.message || parseResult.error.message
     })
   }
-  const { name, description } = parseResult.data
+  const { name, description, templateId, includeStarterTasks } = parseResult.data
   const normalizedDescription = description && description.length > 0 ? description : null
+  const template = findSpaceTemplateById(templateId)
 
   try {
     let result: any = null
@@ -56,20 +60,79 @@ export default defineEventHandler(async (event) => {
             }
           })
 
-          // Seed default columns (To Do, Doing, Done)
-          const defaults = [
-            { title: 'To Do', position: 0 },
-            { title: 'Doing', position: 1 },
-            { title: 'Done', position: 2 }
-          ]
-          for (const item of defaults) {
-            await tx.column.create({
+          // สร้างคอลัมน์ตามเทมเพลต (หากไม่ระบุให้ใช้มาตรฐาน To Do, Doing, Done)
+          const columnTitles = template?.columns?.length
+            ? template.columns
+            : ['To Do', 'Doing', 'Done']
+
+          const createdColumns: Array<{ id: number; title: string; position: number }> = []
+          for (let i = 0; i < columnTitles.length; i++) {
+            const col = await tx.column.create({
               data: {
                 projectId: newProject.id,
-                title: item.title,
-                position: item.position
+                title: columnTitles[i]!,
+                position: i
               }
             })
+            createdColumns.push(col)
+          }
+
+          // สร้างป้ายสี (Labels) ตามเทมเพลต
+          const labelIdByName = new Map<string, number>()
+          if (template?.labels?.length) {
+            for (const lbl of template.labels) {
+              const createdLabel = await tx.label.create({
+                data: {
+                  projectId: newProject.id,
+                  name: lbl.name,
+                  color: lbl.color
+                }
+              })
+              labelIdByName.set(lbl.name, createdLabel.id)
+            }
+          }
+
+          // สร้างการ์ดงานตัวอย่างและ Checklist เริ่มต้น (ถ้าผู้ใช้เปิดไว้)
+          if (template && includeStarterTasks && template.starterTasks.length > 0 && createdColumns.length > 0) {
+            const positionByCol = new Map<number, number>()
+            for (const starter of template.starterTasks) {
+              const targetCol = createdColumns[starter.columnIndex] ?? createdColumns[0]!
+              const pos = positionByCol.get(targetCol.id) ?? 0
+              positionByCol.set(targetCol.id, pos + 1)
+
+              const matchedLabelIds = (starter.labelNames || [])
+                .map(n => labelIdByName.get(n))
+                .filter((id): id is number => typeof id === 'number')
+
+              const dueDate = typeof starter.dueOffsetDays === 'number'
+                ? new Date(Date.now() + starter.dueOffsetDays * 24 * 60 * 60 * 1000)
+                : null
+
+              await tx.task.create({
+                data: {
+                  projectId: newProject.id,
+                  columnId: targetCol.id,
+                  title: starter.title,
+                  description: starter.description || null,
+                  priority: starter.priority || 'MEDIUM',
+                  position: pos,
+                  dueDate,
+                  ...(matchedLabelIds.length > 0 && {
+                    labels: {
+                      connect: matchedLabelIds.map(id => ({ id }))
+                    }
+                  }),
+                  ...(starter.subtasks?.length && {
+                    subtasks: {
+                      create: starter.subtasks.map(st => ({
+                        title: st,
+                        isCompleted: false
+                      }))
+                    }
+                  })
+                }
+              })
+            }
           }
 
           await tx.projectMember.create({
@@ -92,7 +155,12 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    return { success: true, message: 'สร้างโปรเจกต์สำเร็จ!', project: result }
+    return {
+      success: true,
+      message: 'สร้างโปรเจกต์สำเร็จ!',
+      project: result,
+      defaultView: template?.defaultView || 'board'
+    }
   } catch (error: any) {
     if (error.statusCode) throw error
     console.error('Create Project Error:', error)

@@ -31,6 +31,17 @@
           
           <!-- Law 2: Single Primary Action — Only render toolbar CTAs when projects exist -->
           <div v-if="!isLoading && projects.length > 0" class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto shrink-0">
+            <button
+              type="button"
+              data-testid="dashboard-open-templates"
+              @click="isTemplateCenterOpen = true"
+              class="w-full sm:w-auto min-h-[44px] bg-white hover:bg-amber-50/70 text-stone-700 dark:text-slate-200 font-bold px-4 py-2.5 rounded-xl transition-colors border border-stone-200 dark:border-slate-700 shadow-2xs text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+              </svg>
+              <span>คลังเทมเพลต</span>
+            </button>
             <button 
               type="button"
               @click="openJoinModal"
@@ -223,6 +234,14 @@
               <line x1="5" x2="19" y1="12" y2="12" />
             </svg>
             <span>สร้างโปรเจกต์ใหม่</span>
+          </button>
+          <button 
+            type="button"
+            data-testid="empty-open-templates"
+            @click="isTemplateCenterOpen = true"
+            class="w-full sm:w-auto min-h-[44px] bg-white hover:bg-amber-50 text-amber-950 font-bold px-5 py-2.5 rounded-xl transition-colors border border-amber-300 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>เลือกจาก Template Center</span>
           </button>
           <button 
             type="button"
@@ -615,6 +634,7 @@ definePageMeta({ middleware: 'auth', layout: 'workspace' })
 
 const {
   projects: sharedProjects,
+  isTemplateCenterOpen,
   refreshProjects: refreshWorkspaceProjects
 } = useWorkspaceNav()
 
