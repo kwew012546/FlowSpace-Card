@@ -265,7 +265,7 @@ async function main() {
       assert.strictEqual(renameRes.data.data.title, 'QA Verified')
     })
 
-    await runTest('TC-03-02', 'ป้องกันคอลัมน์เป็นศูนย์ (Zero-Column Guard)', async () => {
+    await runTest('TC-03-02', 'ลบคอลัมน์ได้จนเหลือ 0 คอลัมน์และสร้างคอลัมน์ใหม่ต่อได้', async () => {
       const tempProjRes = await request(
         '/api/projects/create',
         {
@@ -283,14 +283,24 @@ async function main() {
       const cols = colRes.data.data
       assert(cols.length >= 1, 'Temp project must have at least 1 column')
 
-      for (let i = 0; i < cols.length - 1; i++) {
+      for (let i = 0; i < cols.length; i++) {
         const dRes = await request(`/api/columns/delete?id=${cols[i].id}`, { method: 'DELETE' }, ownerJar)
-        assert.strictEqual(dRes.status, 200, `Expected 200 deleting non-last column, got ${dRes.status}`)
+        assert.strictEqual(dRes.status, 200, `Expected 200 deleting column ${i}, got ${dRes.status}`)
       }
 
-      const lastCol = cols[cols.length - 1]
-      const delLastRes = await request(`/api/columns/delete?id=${lastCol.id}`, { method: 'DELETE' }, ownerJar)
-      assert.strictEqual(delLastRes.status, 400, 'Deleting the last remaining column must return 400')
+      const afterRes = await request(`/api/columns?projectId=${tempProjId}`, { method: 'GET' }, ownerJar)
+      assert.strictEqual(afterRes.status, 200)
+      assert.strictEqual(afterRes.data.data.length, 0, 'Project should now have 0 columns')
+
+      const recreateRes = await request(
+        '/api/columns/create',
+        {
+          method: 'POST',
+          body: { projectId: tempProjId, title: 'Fresh Column' },
+        },
+        ownerJar
+      )
+      assert.strictEqual(recreateRes.status, 200, 'Creating a new column from 0 columns must succeed')
     })
 
     // --- Module 4: Tasks & Lifecycle ---
