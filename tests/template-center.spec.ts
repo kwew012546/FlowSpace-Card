@@ -133,6 +133,55 @@ test.describe('FlowSpace Template Center (Space & Task Templates)', () => {
     expect(dbSubtasks.length).toBe(8)
   })
 
+  test('auto-creates "To Do" column in 1 click when applying a Task Template to a 0-column Space', async ({
+    page,
+    context,
+  }) => {
+    const prisma = getPrisma()
+    const prefix = makeRunPrefix('tplz')
+    const user = await createTestUser(prefix, { suffix: 'zcol', tracker })
+    const { project } = await createTestProject(user.id, prefix, { tracker })
+
+    // Remove all columns so the Space has 0 columns
+    await prisma.column.deleteMany({ where: { projectId: project.id } })
+
+    await authenticateContext(context, page, user)
+    await page.goto('/dashboard', { waitUntil: 'networkidle' })
+    await expect(page.locator('main')).toContainText(project.name)
+
+    await page.locator('[data-testid="dashboard-open-templates"]').click()
+    const modal = page.locator('[data-testid="template-center-modal"]')
+    await expect(modal).toBeVisible()
+
+    await modal.locator('[data-testid="template-scope-task"]').click()
+    await modal.locator('[data-testid="template-card-task-event-promotion"]').click()
+
+    // Shows the auto-create "To Do" notice instead of a blank disabled dropdown
+    const autoNotice = modal.locator('[data-testid="template-target-column-auto"]')
+    await expect(autoNotice).toBeVisible()
+    await expect(autoNotice).toContainText('To Do')
+
+    const submitBtn = modal.locator('[data-testid="template-use-task-btn"]')
+    await expect(submitBtn).toBeEnabled()
+
+    const createTaskPromise = page.waitForResponse(
+      (resp) => resp.url().endsWith('/api/tasks') && resp.request().method() === 'POST'
+    )
+    await submitBtn.click()
+
+    const createTaskRes = await createTaskPromise
+    expect(createTaskRes.status()).toBe(200)
+    const createdTask = (await createTaskRes.json()).data
+
+    await expect(page).toHaveURL(new RegExp(`taskId=${createdTask.id}`), { timeout: 10000 })
+    await expect(page.locator('[data-testid="task-modal"]')).toBeVisible()
+
+    const dbColumns = await prisma.column.findMany({ where: { projectId: project.id } })
+    expect(dbColumns.length).toBe(1)
+    expect(dbColumns[0]?.title).toBe('To Do')
+    expect(createdTask.columnId).toBe(dbColumns[0]?.id)
+  })
+
   test('mobile viewport (390x844) renders Template Center gallery and preview with zero horizontal overflow and disabled backdrop-blur', async ({
     page,
     context,

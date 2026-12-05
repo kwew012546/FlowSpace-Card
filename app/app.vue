@@ -149,6 +149,7 @@ html.dark .bg-white {
 
 /* Subtle Secondary Surfaces & Chips */
 html.dark .bg-stone-50,
+html.dark .bg-stone-50\/90,
 html.dark .bg-stone-50\/80,
 html.dark .bg-stone-50\/50,
 html.dark .bg-stone-50\/40,
