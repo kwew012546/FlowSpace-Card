@@ -320,7 +320,7 @@
           tabindex="0"
           @click="goToProject(project)"
           @keydown.enter="goToProject(project)"
-          class="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl hover:bg-white border border-stone-200/90 dark:border-slate-800 hover:border-amber-400/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group cursor-pointer relative overflow-hidden focus:outline-none focus:ring-2 focus:ring-amber-500"
+          class="bg-white/95 dark:bg-slate-900/95 hover:bg-white border border-stone-200/90 dark:border-slate-800 hover:border-amber-400/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-xl sm:hover:-translate-y-1 transition-[transform,border-color,box-shadow,background-color] duration-200 flex flex-col justify-between group cursor-pointer relative overflow-hidden focus:outline-none focus:ring-2 focus:ring-amber-500"
         >
           <!-- Permanent Color-Coded Top Accent Strip -->
           <div

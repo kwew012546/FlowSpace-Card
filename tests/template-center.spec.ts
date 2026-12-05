@@ -132,4 +132,40 @@ test.describe('FlowSpace Template Center (Space & Task Templates)', () => {
     const dbSubtasks = await prisma.subtask.findMany({ where: { taskId: createdTask.id } })
     expect(dbSubtasks.length).toBe(8)
   })
+
+  test('mobile viewport (390x844) renders Template Center gallery and preview with zero horizontal overflow and disabled backdrop-blur', async ({
+    page,
+    context,
+  }) => {
+    const prefix = makeRunPrefix('tplm')
+    const user = await createTestUser(prefix, { suffix: 'mob', tracker })
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await authenticateContext(context, page, user)
+    await page.goto('/dashboard', { waitUntil: 'networkidle' })
+
+    await page.locator('[data-testid="empty-open-templates"]').click()
+    const modal = page.locator('[data-testid="template-center-modal"]')
+    await expect(modal).toBeVisible()
+
+    const galleryOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+    expect(galleryOverflow).toBeLessThanOrEqual(1)
+
+    // Verify mobile GPU shield disables backdrop-blur on modal backdrop
+    const backdropFilter = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]')
+      return dialog ? getComputedStyle(dialog).backdropFilter : 'none'
+    })
+    expect(backdropFilter).toBe('none')
+
+    // Open preview on mobile and ensure zero overflow
+    await modal.locator('[data-testid="template-card-agile-sprint"]').click()
+    await expect(modal.locator('[data-testid="template-use-space-btn"]')).toBeVisible()
+    const previewOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+    expect(previewOverflow).toBeLessThanOrEqual(1)
+  })
 })

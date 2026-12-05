@@ -4,14 +4,14 @@
     <div
       v-if="isTemplateCenterOpen"
       @click.self="closeModal"
-      class="fixed inset-0 z-[185] bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
+      class="fixed inset-0 z-[185] bg-stone-950/65 sm:backdrop-blur-xs flex items-center justify-center p-0 sm:p-4 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="ศูนย์รวมเทมเพลต FlowSpace"
     >
       <div
         data-testid="template-center-modal"
-        class="w-full max-w-5xl h-[92dvh] sm:h-[86dvh] bg-[#fdfaf5] dark:bg-[#0b1120] border border-amber-200/90 dark:border-slate-700/90 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-stone-800 dark:text-slate-100"
+        class="w-full max-w-5xl h-[100dvh] sm:h-[86dvh] bg-[#fdfaf5] dark:bg-[#0b1120] sm:border border-amber-200/90 dark:border-slate-700/90 rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col text-stone-800 dark:text-slate-100"
       >
         <!-- Top Modal Header -->
         <div class="px-4 sm:px-5 py-3.5 border-b border-amber-200/70 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 flex items-center justify-between gap-3 shrink-0">
@@ -184,14 +184,14 @@
                 </button>
               </div>
 
-              <!-- Mobile Compact Scope Tabs -->
-              <div class="flex md:hidden items-center gap-1.5 overflow-x-auto pb-0.5">
+              <!-- Mobile Compact Scope & Category Tabs (Zero horizontal page overflow) -->
+              <div class="flex md:hidden items-center gap-1.5 overflow-x-auto pb-0.5 overscroll-x-contain">
                 <button
                   v-for="tab in scopeTabs"
                   :key="tab.id"
                   type="button"
                   @click="activeScope = tab.id"
-                  class="min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                   :class="activeScope === tab.id
                     ? 'bg-amber-500 text-white'
                     : 'bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-stone-600 dark:text-slate-300'"
@@ -199,10 +199,35 @@
                   {{ tab.label }} ({{ tab.count }})
                 </button>
               </div>
+              <div class="flex md:hidden items-center gap-1.5 overflow-x-auto pb-0.5 overscroll-x-contain">
+                <button
+                  type="button"
+                  @click="activeCategory = 'all'"
+                  class="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  :class="activeCategory === 'all'
+                    ? 'bg-stone-900 dark:bg-white text-white dark:text-slate-900'
+                    : 'bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-stone-600 dark:text-slate-300'"
+                >
+                  ทุกสายงาน
+                </button>
+                <button
+                  v-for="cat in TEMPLATE_CATEGORIES"
+                  :key="cat.id"
+                  type="button"
+                  @click="activeCategory = activeCategory === cat.id ? 'all' : cat.id"
+                  class="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+                  :class="activeCategory === cat.id
+                    ? 'bg-stone-900 dark:bg-white text-white dark:text-slate-900'
+                    : 'bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-stone-600 dark:text-slate-300'"
+                >
+                  <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: cat.accentHex }"></span>
+                  <span>{{ cat.shortLabel }}</span>
+                </button>
+              </div>
             </div>
 
             <!-- Cards Grid -->
-            <div class="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5">
+            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-5">
               <div class="flex items-center justify-between gap-2 mb-3">
                 <p class="text-xs font-extrabold text-stone-500 dark:text-slate-400 tabular-nums">
                   พบ {{ filteredTemplates.length }} เทมเพลต
@@ -363,7 +388,7 @@
         <!-- ================================================================
              MODE 2: TEMPLATE DETAIL PREVIEW & CREATE FORM
              ================================================================ -->
-        <div v-else class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
+        <div v-else class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto overscroll-contain lg:overflow-hidden">
           <!-- Left: What's Included Preview -->
           <div class="lg:col-span-7 p-4 sm:p-6 lg:overflow-y-auto space-y-5 border-b lg:border-b-0 lg:border-r border-amber-200/70 dark:border-slate-800">
             <!-- Meta Badges -->
