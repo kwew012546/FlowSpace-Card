@@ -67,7 +67,27 @@ html, body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
   transition: background-color 0.25s ease, color 0.2s ease;
+}
+
+/* Mobile Real-Device Empathy (Law #5): ปิด heavy backdrop-blur บนมือถือเพื่อป้องกันเครื่องร้อน GPU ค้าง และกระตุกตอนเลื่อน */
+@media (max-width: 767px) {
+  [class*="backdrop-blur"] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  button, a, select, input {
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 code, pre, .font-mono {

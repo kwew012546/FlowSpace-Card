@@ -8,7 +8,8 @@ const createTaskSchema = z.object({
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).default('MEDIUM'),
   assigneeId: z.union([z.number(), z.string()]).nullable().optional().transform((val) => val ? Number(val) : null),
   dueDate: z.string().nullable().optional(),
-  labelIds: z.array(z.number()).optional()
+  labelIds: z.array(z.number()).optional(),
+  subtasks: z.array(z.string().trim().min(1).max(200)).max(20).optional()
 })
 
 export default defineEventHandler(async (event) => {
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { title, description, projectId, columnId, priority, assigneeId, dueDate, labelIds } = parseResult.data
+  const { title, description, projectId, columnId, priority, assigneeId, dueDate, labelIds, subtasks } = parseResult.data
 
   if (!event.context.auth?.user) {
     throw createError({ statusCode: 401, message: 'กรุณาเข้าสู่ระบบ' })
@@ -85,7 +86,18 @@ export default defineEventHandler(async (event) => {
           labels: {
             connect: validLabels.map((l) => ({ id: l.id }))
           }
+        }),
+        ...(subtasks && subtasks.length > 0 && {
+          subtasks: {
+            create: subtasks.map((st) => ({
+              title: st,
+              isCompleted: false
+            }))
+          }
         })
+      },
+      include: {
+        subtasks: true
       }
     })
 

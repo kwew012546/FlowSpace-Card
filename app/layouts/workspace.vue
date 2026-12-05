@@ -66,6 +66,9 @@
     <!-- Global Customize Sidebar & Theme Modal -->
     <CustomizeSidebarModal />
 
+    <!-- Global Template Center Modal (Space & Task Templates) -->
+    <TemplateCenterModal />
+
     <!-- Global Quick Create Project Modal (Triggered from Sidebar +) -->
     <div
       v-if="isQuickCreateModalOpen"
@@ -111,17 +114,26 @@
           <p v-if="quickCreateError" class="text-xs font-bold text-rose-600 bg-rose-50 dark:bg-rose-500/15 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-500/30">
             {{ quickCreateError }}
           </p>
-          <div class="flex items-center justify-end gap-2 pt-2">
-            <button type="button" @click="closeQuickCreate" class="min-h-[42px] px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer">
-              ยกเลิก
-            </button>
+          <div class="flex items-center justify-between gap-2 pt-2">
             <button
-              type="submit"
-              :disabled="isSubmittingQuickCreate || !quickCreateName.trim()"
-              class="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 text-white text-xs font-extrabold shadow-md cursor-pointer"
+              type="button"
+              @click="openTemplatesFromQuickCreate"
+              class="text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
             >
-              {{ isSubmittingQuickCreate ? 'กำลังสร้าง...' : 'สร้างและเปิดใช้งาน' }}
+              เลือกจากเทมเพลต →
             </button>
+            <div class="flex items-center gap-2">
+              <button type="button" @click="closeQuickCreate" class="min-h-[42px] px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer">
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                :disabled="isSubmittingQuickCreate || !quickCreateName.trim()"
+                class="min-h-[42px] px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 text-white text-xs font-extrabold shadow-md cursor-pointer"
+              >
+                {{ isSubmittingQuickCreate ? 'กำลังสร้าง...' : 'สร้างและเปิดใช้งาน' }}
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -220,6 +232,7 @@ const {
   isCommandSearchOpen,
   isQuickCreateModalOpen,
   isQuickJoinModalOpen,
+  isTemplateCenterOpen,
   isLogoutModalOpen,
   unreadNotificationCount,
   toggleSidebarCollapsed,
@@ -246,6 +259,11 @@ const closeQuickCreate = () => {
   quickCreateName.value = ''
   quickCreateDesc.value = ''
   quickCreateError.value = ''
+}
+
+const openTemplatesFromQuickCreate = () => {
+  closeQuickCreate()
+  isTemplateCenterOpen.value = true
 }
 
 const closeQuickJoin = () => {
@@ -321,6 +339,7 @@ const handleGlobalShortcut = (e: KeyboardEvent) => {
     return
   }
   if (e.key === 'Escape') {
+    if (isTemplateCenterOpen.value) isTemplateCenterOpen.value = false
     if (isCustomizeSidebarOpen.value) isCustomizeSidebarOpen.value = false
     if (isQuickCreateModalOpen.value) closeQuickCreate()
     if (isQuickJoinModalOpen.value) closeQuickJoin()
