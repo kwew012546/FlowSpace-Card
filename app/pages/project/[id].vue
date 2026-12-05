@@ -320,16 +320,25 @@
               <button @click="addColumn" class="min-h-[42px] px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-sm cursor-pointer">บันทึก</button>
               <button @click="isAddingColumn = false" class="min-h-[42px] px-3 py-2 bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold rounded-xl cursor-pointer">ยกเลิก</button>
             </div>
-            <button 
-              v-else
-              @click="isAddingColumn = true" 
-              class="min-h-[44px] px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl shadow-md transition-all inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-              </svg>
-              <span>เพิ่มคอลัมน์แรกเลย</span>
-            </button>
+            <div v-else class="flex flex-col sm:flex-row items-center justify-center gap-2">
+              <button 
+                @click="isAddingColumn = true" 
+                class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl shadow-md transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>เพิ่มคอลัมน์แรกเลย</span>
+              </button>
+              <button
+                type="button"
+                @click="restoreDefaultColumns"
+                :disabled="isRestoringDefaultCols"
+                class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-white hover:bg-amber-50 text-amber-900 font-bold text-xs rounded-xl border border-amber-300 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <span>{{ isRestoringDefaultCols ? 'กำลังสร้าง...' : 'คืนค่า To Do / Doing / Done' }}</span>
+              </button>
+            </div>
           </template>
         </div>
       </div>
@@ -1334,6 +1343,7 @@ const isLoadingLogs = ref(false)
 const isLoadingBoard = ref(true)
 const columns = ref([])
 const isAddingColumn = ref(false)
+const isRestoringDefaultCols = ref(false)
 const newColumnTitle = ref('')
 const editingColumnId = ref(null)
 const editingColumnTitle = ref('')
@@ -1610,6 +1620,24 @@ const fetchColumns = async () => {
     } else if ((err.statusCode === 403 || err.statusCode === 401) && currentUser.value?.role !== 'ADMIN') {
       navigateTo('/dashboard')
     }
+  }
+}
+
+const restoreDefaultColumns = async () => {
+  if (isRestoringDefaultCols.value || !hasPermission('MANAGE_PROJECT')) return
+  isRestoringDefaultCols.value = true
+  try {
+    for (const title of ['To Do', 'Doing', 'Done']) {
+      await $fetch('/api/columns/create', {
+        method: 'POST',
+        body: { projectId, title }
+      })
+    }
+    await fetchColumns()
+  } catch (err) {
+    showToast(getApiErrorMessage(err, 'ไม่สามารถสร้างคอลัมน์มาตรฐานได้ ❌'), 'error')
+  } finally {
+    isRestoringDefaultCols.value = false
   }
 }
 
