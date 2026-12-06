@@ -477,13 +477,14 @@
             <button 
               type="button" 
               @click="closeModal" 
-              class="min-h-[44px] px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-xl font-bold text-sm transition-all flex items-center justify-center cursor-pointer"
+              :disabled="isSubmitting || isDeletingProject"
+              class="min-h-[44px] px-4 py-2 bg-stone-200 hover:bg-stone-300 disabled:opacity-50 text-stone-700 rounded-xl font-bold text-sm transition-all flex items-center justify-center cursor-pointer"
             >
               ยกเลิก
             </button>
             <button 
               type="submit" 
-              :disabled="isSubmitting" 
+              :disabled="isSubmitting || isDeletingProject" 
               class="min-h-[44px] px-5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 disabled:from-stone-300 disabled:to-stone-400 text-white rounded-xl font-bold text-sm transition-all shadow-md shadow-amber-500/15 flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span v-if="isSubmitting" class="inline-block animate-spin rounded-full h-3.5 w-3.5 border-2 border-white border-t-transparent" aria-hidden="true"></span>
@@ -491,6 +492,62 @@
             </button>
           </div>
         </form>
+
+        <!-- Danger Zone: ลบโปรเจกต์จากหน้า Dashboard (เฉพาะโหมดแก้ไขของ Owner) -->
+        <div
+          v-if="isEditProjectMode && editingProjectId"
+          class="mt-5 pt-4 border-t border-rose-200/80 dark:border-rose-500/25"
+        >
+          <div
+            v-if="!isConfirmingDeleteProject"
+            class="flex items-center justify-between gap-3 rounded-xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-500/30 p-3"
+          >
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-rose-800 dark:text-rose-300">ลบโปรเจกต์นี้ถาวร</p>
+              <p class="text-[11px] font-medium text-rose-700/80 dark:text-rose-300/75 mt-0.5">
+                คอลัมน์ การ์ดงาน และไฟล์แนบทั้งหมดจะถูกลบและกู้คืนไม่ได้
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="dashboard-delete-project-trigger"
+              :disabled="isSubmitting || isDeletingProject"
+              @click="isConfirmingDeleteProject = true; modalMessage = ''"
+              class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-rose-950/60 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/50 text-xs font-extrabold transition-colors shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              ลบโปรเจกต์
+            </button>
+          </div>
+
+          <div
+            v-else
+            class="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-500/50 p-3.5 space-y-3"
+          >
+            <p class="text-xs font-bold text-rose-900 dark:text-rose-200 leading-relaxed">
+              ยืนยันลบโปรเจกต์ <span class="font-black underline">“{{ editingProjectOriginalName }}”</span> ใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้
+            </p>
+            <div class="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                :disabled="isDeletingProject"
+                @click="isConfirmingDeleteProject = false"
+                class="min-h-[44px] px-3.5 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-stone-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                data-testid="dashboard-confirm-delete-project"
+                :disabled="isDeletingProject || isSubmitting"
+                @click="handleDeleteProject"
+                class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-extrabold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span v-if="isDeletingProject" class="inline-block animate-spin rounded-full h-3.5 w-3.5 border-2 border-white border-t-transparent" aria-hidden="true"></span>
+                <span>{{ isDeletingProject ? 'กำลังลบ...' : 'ยืนยันลบถาวร' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -635,7 +692,8 @@ definePageMeta({ middleware: 'auth', layout: 'workspace' })
 const {
   projects: sharedProjects,
   isTemplateCenterOpen,
-  refreshProjects: refreshWorkspaceProjects
+  refreshProjects: refreshWorkspaceProjects,
+  refreshMyTaskCount
 } = useWorkspaceNav()
 
 const currentUser = ref(null)
@@ -669,6 +727,9 @@ const projectDescription = ref('')
 const modalMessage = ref('')
 const isEditProjectMode = ref(false)
 const editingProjectId = ref(null)
+const editingProjectOriginalName = ref('')
+const isConfirmingDeleteProject = ref(false)
+const isDeletingProject = ref(false)
 
 const isJoinModalOpen = ref(false)
 const isJoining = ref(false)
@@ -845,9 +906,32 @@ const handleUpdateProject = async () => {
   finally { isSubmitting.value = false }
 }
 
+const handleDeleteProject = async () => {
+  if (!editingProjectId.value || isDeletingProject.value || isSubmitting.value) return
+  const targetId = editingProjectId.value
+  isDeletingProject.value = true
+  modalMessage.value = ''
+  try {
+    const response = await $fetch(`/api/projects/delete?projectId=${targetId}`, {
+      method: 'DELETE'
+    })
+    if (response?.success) {
+      projects.value = projects.value.filter(p => p.id !== targetId)
+      isDeletingProject.value = false
+      closeModal()
+      await Promise.all([refreshWorkspaceProjects(), refreshMyTaskCount()])
+    }
+  } catch (error) {
+    modalMessage.value = error?.data?.message || 'เกิดข้อผิดพลาดในการลบโปรเจกต์ กรุณาลองใหม่'
+    isDeletingProject.value = false
+  }
+}
+
 const openCreateProjectModal = () => {
   isEditProjectMode.value = false
   editingProjectId.value = null
+  editingProjectOriginalName.value = ''
+  isConfirmingDeleteProject.value = false
   projectName.value = ''
   projectDescription.value = ''
   modalMessage.value = ''
@@ -857,6 +941,8 @@ const openCreateProjectModal = () => {
 const openEditProjectModal = (project) => {
   isEditProjectMode.value = true
   editingProjectId.value = project.id
+  editingProjectOriginalName.value = project.name || ''
+  isConfirmingDeleteProject.value = false
   projectName.value = project.name
   projectDescription.value = project.description || ''
   modalMessage.value = ''
@@ -898,12 +984,15 @@ const handleJoinProject = async () => {
 }
 
 const closeModal = () => {
+  if (isDeletingProject.value) return
   isModalOpen.value = false
   projectName.value = ''
   projectDescription.value = ''
   modalMessage.value = ''
   isEditProjectMode.value = false
   editingProjectId.value = null
+  editingProjectOriginalName.value = ''
+  isConfirmingDeleteProject.value = false
 }
 
 const goToProject = (projectOrId) => {
