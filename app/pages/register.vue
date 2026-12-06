@@ -184,6 +184,14 @@
                 <span>{{ isResending ? 'กำลังส่งอีเมลซ้ำ...' : 'ส่งลิงก์ยืนยันใหม่อีกครั้ง' }}</span>
               </button>
               <p v-if="resendFeedback" class="text-xs font-bold text-emerald-700">{{ resendFeedback }}</p>
+              <button
+                type="button"
+                data-testid="register-change-email-btn"
+                @click="handleChangeEmail"
+                class="w-full min-h-[40px] text-xs font-bold text-stone-600 dark:text-slate-300 hover:text-amber-800 dark:hover:text-amber-300 py-1.5 px-3 rounded-xl hover:bg-stone-100/80 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+              >
+                พิมพ์อีเมลผิด? แก้ไขอีเมล
+              </button>
             </div>
 
             <div class="pt-2 border-t border-stone-200/60">
@@ -249,6 +257,7 @@
               </span>
               <input 
                 id="register-email"
+                ref="emailInputRef"
                 v-model="email" 
                 type="email" 
                 autocomplete="email"
@@ -256,6 +265,24 @@
                 required 
                 class="w-full bg-stone-50/70 dark:bg-slate-950 border border-stone-200 dark:border-slate-700 rounded-xl pl-10 pr-3.5 py-2.5 min-h-[46px] text-base sm:text-sm text-stone-800 dark:text-slate-100 placeholder-stone-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all shadow-2xs" 
               />
+            </div>
+            <!-- Email Typo Suggestion (Layer 1: 1-Click Fix) -->
+            <div
+              v-if="suggestedEmail"
+              data-testid="email-typo-suggestion"
+              class="mt-1.5 px-3 py-2 rounded-xl bg-amber-50/90 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 flex items-center justify-between gap-2 text-xs"
+            >
+              <span class="text-amber-900 dark:text-amber-200 font-semibold truncate">
+                คุณหมายถึง <strong class="font-extrabold">{{ suggestedEmail }}</strong> ใช่ไหม?
+              </span>
+              <button
+                type="button"
+                data-testid="apply-email-suggestion-btn"
+                @click="applySuggestedEmail"
+                class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-extrabold shrink-0 transition-colors cursor-pointer"
+              >
+                แก้เลย
+              </button>
             </div>
           </div>
 
@@ -375,7 +402,7 @@
 </template>
 
 <script setup>
-import { ref, onUnmounted } from 'vue'
+import { ref, computed, nextTick, onUnmounted } from 'vue'
 import { setStoredUser } from '~/utils/authStorage'
 
 definePageMeta({
@@ -384,6 +411,7 @@ definePageMeta({
 
 const username = ref('')
 const email = ref('')
+const emailInputRef = ref(null)
 const password = ref('')
 const botTrap = ref('')
 const isPasswordVisible = ref(false)
@@ -392,10 +420,95 @@ const isSuccess = ref(false)
 const isLoading = ref(false)
 const verifyLink = ref('')
 const pollToken = ref('')
+const replaceCheckToken = ref('')
 const isVerifiedComplete = ref(false)
 const isResending = ref(false)
 const resendFeedback = ref('')
 let pollTimer = null
+
+// ตรวจจับโดเมนอีเมลที่คนพิมพ์ผิดบ่อย (Layer 1)
+const COMMON_EMAIL_DOMAIN_TYPOS = {
+  'gmial.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gmai.com': 'gmail.com',
+  'gmil.com': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'gimail.com': 'gmail.com',
+  'gamil.com': 'gmail.com',
+  'gmaill.com': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'gmail.con': 'gmail.com',
+  'gmail.cm': 'gmail.com',
+  'gmail.om': 'gmail.com',
+  'gmail.cmo': 'gmail.com',
+  'gmail.vom': 'gmail.com',
+  'gmail.co.th': 'gmail.com',
+  'hotmial.com': 'hotmail.com',
+  'hotmal.com': 'hotmail.com',
+  'hotmai.com': 'hotmail.com',
+  'hotmil.com': 'hotmail.com',
+  'hotmaill.com': 'hotmail.com',
+  'hotmail.co': 'hotmail.com',
+  'hotmail.con': 'hotmail.com',
+  'hotmail.cm': 'hotmail.com',
+  'htmail.com': 'hotmail.com',
+  'outlok.com': 'outlook.com',
+  'outloo.com': 'outlook.com',
+  'outllok.com': 'outlook.com',
+  'oulook.com': 'outlook.com',
+  'outlook.co': 'outlook.com',
+  'outlook.con': 'outlook.com',
+  'liv.com': 'live.com',
+  'live.co': 'live.com',
+  'live.con': 'live.com',
+  'yaho.com': 'yahoo.com',
+  'yahooo.com': 'yahoo.com',
+  'yhoo.com': 'yahoo.com',
+  'yaoo.com': 'yahoo.com',
+  'yahoo.co': 'yahoo.com',
+  'yahoo.con': 'yahoo.com',
+  'icoud.com': 'icloud.com',
+  'iclod.com': 'icloud.com',
+  'icluod.com': 'icloud.com',
+  'icloud.co': 'icloud.com',
+  'icloud.con': 'icloud.com',
+  'protonmial.com': 'protonmail.com',
+  'protonmal.com': 'protonmail.com'
+}
+
+const suggestedEmail = computed(() => {
+  const clean = email.value.trim().toLowerCase()
+  const atIndex = clean.indexOf('@')
+  if (atIndex <= 0 || atIndex !== clean.lastIndexOf('@')) return ''
+  const localPart = clean.slice(0, atIndex)
+  const domainPart = clean.slice(atIndex + 1)
+  const fixedDomain = COMMON_EMAIL_DOMAIN_TYPOS[domainPart]
+  return fixedDomain ? `${localPart}@${fixedDomain}` : ''
+})
+
+const applySuggestedEmail = () => {
+  if (!suggestedEmail.value) return
+  email.value = suggestedEmail.value
+  message.value = ''
+}
+
+const handleChangeEmail = async () => {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+  if (pollToken.value) {
+    replaceCheckToken.value = pollToken.value
+  }
+  isSuccess.value = false
+  isVerifiedComplete.value = false
+  verifyLink.value = ''
+  resendFeedback.value = ''
+  message.value = ''
+  await nextTick()
+  emailInputRef.value?.focus()
+  emailInputRef.value?.select()
+}
 
 let pollCount = 0
 const MAX_POLLS = 150 // 150 ครั้ง x 2 วินาที = 5 นาที
@@ -481,7 +594,7 @@ const handleRegister = async () => {
   }
   if (!EMAIL_REGEX.test(cleanEmail)) {
     isSuccess.value = false
-    message.value = 'รูปแบบอีเมลไม่ถูกต้อง กรุณากรอกอีเมลที่ใช้งานได้จริง เช่น name@example.com'
+    message.value = 'ไม่พบอีเมลนี้ กรุณาตรวจสอบ'
     return
   }
   if (password.value.length < 6) {
@@ -500,9 +613,11 @@ const handleRegister = async () => {
         username: cleanName, 
         email: cleanEmail, 
         password: password.value,
-        _fs_bot_honey_token: botTrap.value 
+        _fs_bot_honey_token: botTrap.value,
+        ...(replaceCheckToken.value ? { replaceCheckToken: replaceCheckToken.value } : {})
       }
     })
+    replaceCheckToken.value = ''
     isSuccess.value = true
     message.value = response.message
     if (response.verifyUrl) {
