@@ -521,6 +521,7 @@
       @add-task="openAddModal"
       @inline-update="handleInlineTaskUpdate"
       @toggle-subtask="handleInlineToggleSubtask"
+      @switch-view="setActiveView"
     />
 
     <!-- VIEW 4: Calendar View (Month Grid + Unscheduled/Overdue Panel) -->
@@ -563,7 +564,7 @@
 
             <div>
               <label class="block text-xs font-black text-stone-500 mb-1 uppercase tracking-wider">รายละเอียด</label>
-              <textarea v-model="taskDescription" :disabled="!hasPermission('CREATE_TASK')" rows="4" placeholder="อธิบายรายละเอียดงานเล็กน้อย..." class="w-full bg-white disabled:bg-stone-100 disabled:text-stone-500 border border-stone-200 rounded-xl px-3.5 py-2.5 text-stone-800 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"></textarea>
+              <textarea v-model="taskDescription" maxlength="5000" :disabled="!hasPermission('CREATE_TASK')" rows="4" placeholder="อธิบายรายละเอียดงานเล็กน้อย..." class="w-full bg-white disabled:bg-stone-100 disabled:text-stone-500 border border-stone-200 rounded-xl px-3.5 py-2.5 text-stone-800 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"></textarea>
             </div>
 
             <div v-if="isEditMode" class="border-t border-stone-200/60 pt-4">

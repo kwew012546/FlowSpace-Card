@@ -2,8 +2,16 @@
 <template>
   <div class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4">
     <div class="max-w-7xl mx-auto space-y-5 pb-6">
-      <div v-if="columns.length === 0" class="rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-amber-200/80 dark:border-slate-800 p-10 text-center">
-        <p class="text-sm font-bold text-stone-500">ยังไม่มีคอลัมน์ในโปรเจกต์นี้</p>
+      <div v-if="columns.length === 0" class="rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-amber-200/80 dark:border-slate-800 p-8 sm:p-10 text-center space-y-3">
+        <p class="text-sm font-extrabold text-stone-700 dark:text-slate-200">ยังไม่มีคอลัมน์ในโปรเจกต์นี้</p>
+        <p class="text-xs text-stone-500 dark:text-slate-400">เพิ่มคอลัมน์หรือคืนค่าคอลัมน์เริ่มต้นที่หน้า Board เพื่อเริ่มสร้างรายการงาน</p>
+        <button
+          type="button"
+          @click="$emit('switch-view', 'board')"
+          class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>ไปเพิ่มคอลัมน์ที่หน้า Board →</span>
+        </button>
       </div>
 
       <!-- Column Group (ClickUp List Style) -->
@@ -251,6 +259,7 @@ const emit = defineEmits<{
   (e: 'add-task', columnId: number): void
   (e: 'inline-update', payload: { taskId: number; patch: Record<string, any> }): void
   (e: 'toggle-subtask', payload: { taskId: number; subtaskId: number; isCompleted: boolean }): void
+  (e: 'switch-view', viewId: 'overview' | 'board' | 'list' | 'calendar'): void
 }>()
 
 const collapsedGroups = ref<Record<number, boolean>>({})

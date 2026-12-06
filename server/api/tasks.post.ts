@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 const createTaskSchema = z.object({
   title: z.string().min(1, 'กรุณาระบุหัวข้องาน').max(150, 'หัวข้องานต้องยาวไม่เกิน 150 ตัวอักษร'),
-  description: z.string().max(1000, 'รายละเอียดงานยาวเกินไป').nullable().optional(),
+  description: z.string().max(5000, 'รายละเอียดงานต้องยาวไม่เกิน 5,000 ตัวอักษร').nullable().optional(),
   projectId: z.union([z.number(), z.string()]).transform((val) => Number(val)),
   columnId: z.union([z.number(), z.string()]).transform((val) => Number(val)),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).default('MEDIUM'),
@@ -37,12 +37,19 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, message: 'คุณไม่มีสิทธิ์ในการสร้างงานในโปรเจกต์นี้ ❌' })
   }
 
-  // ตรวจสอบความถูกต้องของสิทธิ์สมาชิกผู้รับผิดชอบงาน
+  // ตรวจสอบความถูกต้องของสิทธิ์สมาชิกผู้รับผิดชอบงาน (รองรับทั้งสมาชิกในตารางและเจ้าของโปรเจกต์)
   if (assigneeId) {
-    const isMember = await prisma.projectMember.findFirst({
-      where: { projectId: Number(projectId), userId: Number(assigneeId) }
-    })
-    if (!isMember) {
+    const [isMember, projOwner] = await Promise.all([
+      prisma.projectMember.findFirst({
+        where: { projectId: Number(projectId), userId: Number(assigneeId) },
+        select: { id: true }
+      }),
+      prisma.project.findFirst({
+        where: { id: Number(projectId), ownerId: Number(assigneeId) },
+        select: { id: true }
+      })
+    ])
+    if (!isMember && !projOwner) {
       throw createError({ statusCode: 400, message: 'ผู้รับผิดชอบที่เลือกไม่จัดอยู่ในสมาชิกของโปรเจกต์นี้ ❌' })
     }
   }
