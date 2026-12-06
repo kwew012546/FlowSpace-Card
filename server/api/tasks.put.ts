@@ -7,7 +7,7 @@ const updateTaskSchema = z.object({
   orderedTaskIds: z.array(z.number().int()).optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional(),
   title: z.string().min(1, 'หัวข้องานต้องไม่ว่างเปล่า').max(150, 'หัวข้องานต้องยาวไม่เกิน 150 ตัวอักษร').optional(),
-  description: z.string().max(1000, 'รายละเอียดงานยาวเกินไป').nullable().optional(),
+  description: z.string().max(5000, 'รายละเอียดงานต้องยาวไม่เกิน 5,000 ตัวอักษร').nullable().optional(),
   assigneeId: z.union([z.number(), z.string()]).nullable().optional().transform((val) => (val === undefined ? undefined : (val ? Number(val) : null))),
   dueDate: z.string().nullable().optional(),
   labelIds: z.array(z.number()).optional()
@@ -39,7 +39,8 @@ export default defineEventHandler(async (event) => {
     const existingTask = await prisma.task.findUnique({
       where: { id: Number(id) },
       include: {
-        labels: { select: { id: true } }
+        labels: { select: { id: true } },
+        project: { select: { ownerId: true } }
       }
     })
 
@@ -98,7 +99,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    if (assigneeId && !isAssigneeMember) {
+    if (assigneeId && !isAssigneeMember && existingTask.project.ownerId !== Number(assigneeId)) {
       throw createError({ statusCode: 400, message: 'ผู้รับผิดชอบที่เลือกไม่จัดอยู่ในสมาชิกของโปรเจกต์นี้ ❌' })
     }
 
