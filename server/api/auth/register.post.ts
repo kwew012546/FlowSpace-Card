@@ -4,8 +4,9 @@ import { z } from 'zod'
 
 const registerSchema = z.object({
   username: z.string().trim().min(2, 'ชื่อผู้ใช้งานต้องมีความยาวอย่างน้อย 2 ตัวอักษร').max(50, 'ชื่อผู้ใช้งานต้องยาวไม่เกิน 50 ตัวอักษร'),
-  email: z.string().trim().toLowerCase().email('รูปแบบอีเมลไม่ถูกต้อง กรุณากรอกอีเมลที่ใช้งานได้จริง เช่น name@example.com'),
-  password: z.string().min(6, 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร').max(128, 'รหัสผ่านยาวเกินกำหนด')
+  email: z.string().trim().toLowerCase().email('ไม่พบอีเมลนี้ กรุณาตรวจสอบ'),
+  password: z.string().min(6, 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร').max(128, 'รหัสผ่านยาวเกินกำหนด'),
+  replaceCheckToken: z.string().max(1000).optional()
 })
 
 export default defineEventHandler(async (event) => {
@@ -26,13 +27,41 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { username, email, password } = parseResult.data
+  const { username, email, password, replaceCheckToken } = parseResult.data
+
+  // 3.5 ตรวจสอบว่าโดเมนอีเมลมีอยู่จริง (DNS MX Fail-Open) ป้องกันเคสพิมพ์โดเมนผิด เช่น @gmial.com
+  const domainExists = await verifyEmailDomainExists(email)
+  if (!domainExists) {
+    throw createError({
+      statusCode: 400,
+      message: 'ไม่พบอีเมลนี้ กรุณาตรวจสอบ'
+    })
+  }
 
   try {
     // 2. ตรวจสอบว่าอีเมลนี้เคยสมัครไปหรือยัง
     const existingUser = await prisma.user.findUnique({
       where: { email }
     })
+
+    // ตรวจสอบว่าผู้ใช้กำลังกลับมาจากหน้ารอยืนยันเพื่อแก้ไขอีเมลที่พิมพ์ผิดหรือไม่
+    let replaceableUnverifiedUserId: number | null = null
+    if (replaceCheckToken) {
+      try {
+        const decoded = jwt.verify(replaceCheckToken, JWT_SECRET) as { id?: number; email?: string; type?: string }
+        if (decoded?.type === 'email_verification_poll' && decoded.id && decoded.email && decoded.email !== email) {
+          const prevUser = await prisma.user.findUnique({
+            where: { id: decoded.id },
+            select: { id: true, email: true, isVerified: true }
+          })
+          if (prevUser && !prevUser.isVerified && prevUser.email === decoded.email) {
+            replaceableUnverifiedUserId = prevUser.id
+          }
+        }
+      } catch {
+        // โทเคนหมดอายุหรือไม่ถูกต้อง -> ข้ามไปสมัครตามปกติ (Fail-Safe)
+      }
+    }
 
     // 3. แฮชรหัสผ่านด้วย bcrypt (ความแรงระดับ 10) ก่อนบันทึก
     const hashedPassword = await bcrypt.hash(password, 10)
@@ -45,10 +74,29 @@ export default defineEventHandler(async (event) => {
           message: 'อีเมลนี้ถูกใช้งานไปแล้วในระบบ'
         })
       }
+      // หากมีบัญชีเดิมที่พิมพ์เมลผิดค้างอยู่และยังไม่ยืนยัน ให้ลบทิ้งเพื่อไม่ให้เป็นข้อมูลขยะ
+      if (replaceableUnverifiedUserId && replaceableUnverifiedUserId !== existingUser.id) {
+        await prisma.user.delete({ where: { id: replaceableUnverifiedUserId } }).catch(() => {})
+      }
       // หากบัญชีเดิมยังไม่ได้รับการยืนยัน อนุญาตให้อัปเดตข้อมูลและส่งลิงก์ยืนยันตัวตนรอบใหม่
       newUser = await prisma.user.update({
         where: { id: existingUser.id },
         data: {
+          username,
+          password: hashedPassword
+        },
+        select: {
+          id: true,
+          email: true,
+          username: true
+        }
+      })
+    } else if (replaceableUnverifiedUserId) {
+      // อัปเดตอีเมลที่พิมพ์ผิดทับบัญชีที่ยังไม่ยืนยันเดิมทันที (ไม่ทิ้งบัญชีขยะค้างใน DB)
+      newUser = await prisma.user.update({
+        where: { id: replaceableUnverifiedUserId },
+        data: {
+          email,
           username,
           password: hashedPassword
         },

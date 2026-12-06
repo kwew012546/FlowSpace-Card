@@ -521,7 +521,7 @@
       @add-task="openAddModal"
       @inline-update="handleInlineTaskUpdate"
       @toggle-subtask="handleInlineToggleSubtask"
-      @switch-view="setActiveView"
+      @switch-view="switchProjectView"
     />
 
     <!-- VIEW 4: Calendar View (Month Grid + Unscheduled/Overdue Panel) -->
