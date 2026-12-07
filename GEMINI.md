@@ -32,6 +32,11 @@ Before planning, designing, debugging, reviewing, or testing any non-trivial tas
 | **ไล่บั๊กยากๆ / ตรวจสอบความปลอดภัย / รีวิวก่อนปล่อย** | `systematic-debugging`, `security-review`, `verification-before-completion` |
 | **วางแผนเทส / เขียน Test Case / E2E / Report** | `test-strategy`, `test-case-writing`, `e2e-testing`, `regression-testing` |
 
+## ⚡ Superpowers Workflow (Balanced Mode)
+- **งานใหญ่ / ฟีเจอร์ใหม่ / รื้อโครงสร้างหลายไฟล์:** เดินตามสายพาน Superpowers แบบครบขั้นตอน:
+  `brainstorming` → `writing-plans` → (`test-driven-development` สำหรับ logic/API สำคัญ) → `executing-plans` หรือ `subagent-driven-development` / `dispatching-parallel-agents` → `requesting-code-review` → `verification-before-completion` → `finishing-a-development-branch`
+- **งานแก้บั๊กเฉพาะจุด / ปรับ UI เล็กๆ (1–2 ไฟล์):** ไม่ต้องเปิดขั้นตอนวางแผนยาว ให้ลงมือแก้ตรงๆ พร้อมใช้ `systematic-debugging` (ถ้าบั๊กซับซ้อน) และปิดท้ายด้วย `verification-before-completion` (build/test ผ่านก่อนแจ้งจบ)
+
 ## Project Collaboration Conventions
 - **ภาษาเอกสาร:** ร่างแผน, Spec, Test Plan, Test Report และเอกสารทุกชนิดเป็น **ภาษาไทย** เสมอ
 - **Golden Branch Rule:** พัฒนาและทดสอบบน `develop` เสมอ ห้าม Merge/Push ขึ้น `main` จนกว่าผู้ใช้จะอนุญาต
