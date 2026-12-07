@@ -1,5 +1,5 @@
 // public/sw.js — Lightweight, SSE-Safe & API-Safe Service Worker for FlowSpace PWA
-const SW_VERSION = 'flowspace-pwa-v2.2.0'
+const SW_VERSION = 'flowspace-pwa-v2.2.1'
 
 self.addEventListener('install', () => {
   self.skipWaiting()
@@ -38,7 +38,11 @@ self.addEventListener('fetch', (event) => {
 </head>
 <body>
   <div class="card">
-    <img src="/icons/icon-192.png" alt="FlowSpace" width="56" height="56" style="border-radius:14px" />
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" style="border-radius:14px">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#EA580C"/></linearGradient></defs>
+      <rect width="64" height="64" rx="16" fill="url(#g)"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="900" font-size="26">FS</text>
+    </svg>
     <h1>ไม่สามารถเชื่อมต่ออินเทอร์เน็ตได้</h1>
     <p>กรุณาตรวจสอบสัญญาณอินเทอร์เน็ตของคุณ แล้วกดลองใหม่อีกครั้งเพื่อใช้งาน FlowSpace ต่อ</p>
     <button onclick="location.reload()">ลองเชื่อมต่อใหม่</button>
