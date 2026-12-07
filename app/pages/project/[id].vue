@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full min-h-0 flex-1 bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-hidden bg-grid">
+  <div class="h-full min-h-0 min-w-0 w-full flex-1 bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-hidden bg-grid">
     
     <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
       <div class="hidden sm:block absolute top-[-10%] left-[-10%] w-[320px] sm:w-[400px] h-[320px] sm:h-[400px] bg-amber-200/40 rounded-full blur-3xl"></div>
@@ -272,7 +272,7 @@
     />
 
     <!-- VIEW 2: Kanban Board (Original Drag & Drop) -->
-    <main v-else-if="activeView === 'board'" class="flex-1 min-h-0 p-3 sm:p-5 overflow-x-auto relative z-10 flex flex-col">
+    <main v-else-if="activeView === 'board'" class="flex-1 min-h-0 min-w-0 w-full p-3 sm:p-5 overflow-x-auto overflow-y-hidden relative z-10 flex flex-col board-scroll-x">
       <!-- Skeleton Shimmer while initial board data loads -->
       <div v-if="isLoadingBoard" class="flex gap-4 sm:gap-6 h-full items-start pb-4 min-w-max" aria-busy="true" aria-label="กำลังโหลดข้อมูลบอร์ดงาน">
         <div
@@ -1282,6 +1282,24 @@
 
 <style scoped>
 .bg-grid { background-image: radial-gradient(#bcaaa4 1px, transparent 1px); background-size: 24px 24px; }
+.board-scroll-x {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 158, 11, 0.55) transparent;
+}
+.board-scroll-x::-webkit-scrollbar {
+  height: 10px;
+}
+.board-scroll-x::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.12);
+  border-radius: 9999px;
+}
+.board-scroll-x::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.55);
+  border-radius: 9999px;
+}
+.board-scroll-x::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.85);
+}
 </style>
 
 <script setup>
