@@ -12,6 +12,11 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'theme-color', content: '#f59e0b' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'FlowSpace' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
         {
           name: 'description',
           content: 'FlowSpace — แพลตฟอร์มบริหารจัดการงานและจัดระเบียบเวิร์กโฟลว์เอนกประสงค์ รองรับคอลัมน์ยืดหยุ่น ระบบจัดการยศและสิทธิ์ (RBAC) และอัปเดตข้อมูลเรียลไทม์'
@@ -40,9 +45,9 @@ export default defineNuxtConfig({
         { name: 'twitter:image', content: 'https://flow-space-card.vercel.app/og-image.jpg' }
       ],
       link: [
-        { rel: 'icon', type: 'image/png', href: '/avatar.png' },
-        { rel: 'shortcut icon', href: '/avatar.png' },
+        { rel: 'manifest', href: '/manifest.webmanifest' },
         { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icons/icon-192.png' },
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
