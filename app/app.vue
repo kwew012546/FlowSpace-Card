@@ -164,10 +164,19 @@ html.dark .bg-stone-100,
 html.dark .bg-stone-200\/70,
 html.dark .bg-stone-200\/60,
 html.dark .bg-stone-200\/80,
-html.dark .bg-stone-200 {
+html.dark .bg-stone-200,
+html.dark .bg-stone-300,
+html.dark .bg-stone-300\/80 {
   background-color: #1e293b !important;
   border-color: rgba(71, 85, 105, 0.6) !important;
-  color: #cbd5e1 !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .hover\:bg-stone-200:hover,
+html.dark .hover\:bg-stone-300:hover,
+html.dark .hover\:bg-stone-400:hover {
+  background-color: #334155 !important;
+  color: #f8fafc !important;
 }
 
 /* Inputs, Selects & Textareas in Dark Mode */

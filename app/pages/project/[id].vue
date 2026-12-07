@@ -30,7 +30,7 @@
               @keyup.esc="isEditingProjectName = false"
             />
             <button @click="saveProjectName" class="min-h-[42px] bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm flex items-center shrink-0 cursor-pointer">บันทึก</button>
-            <button @click="isEditingProjectName = false" class="min-h-[42px] bg-stone-300 hover:bg-stone-400 text-stone-700 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center shrink-0 cursor-pointer">ยกเลิก</button>
+            <button @click="isEditingProjectName = false" class="min-h-[42px] bg-stone-200 hover:bg-stone-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-stone-700 dark:text-slate-100 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center shrink-0 cursor-pointer transition-colors">ยกเลิก</button>
           </div>
 
           <h1 v-else class="text-lg sm:text-xl font-extrabold text-stone-800 flex items-center gap-2 group min-w-0" :title="projectName">
