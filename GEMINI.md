@@ -24,13 +24,14 @@ Follow these 8 universal engineering principles across all code modifications:
 
 Before planning, designing, debugging, reviewing, or testing any non-trivial task in this repository, **proactively read and apply the matching installed skill(s)** from the Skill Hub (`C:\Users\User\.gemini\config\skills\<skill>\SKILL.md`) without waiting for the user to name them, and briefly mention which skill(s) were applied:
 
-| ประเภทงาน (Task Type) | สกิลที่ต้องหยิบมาใช้โดยอัตโนมัติ (Curated Skills) |
+| ประเภทงาน (Task Type) | สกิลที่ต้องหยิบมาใช้โดยอัตโนมัติ (Curated DAILY Skills จาก `agent-sort`) |
 | :--- | :--- |
-| **วางแผน / ออกแบบฟีเจอร์ใหม่ / ตัดสินใจสถาปัตยกรรม** | `brainstorming`, `writing-plans`, `council` (เมื่อมีหลายทางเลือกที่ tradeoffs สูง), `codebase-design` |
-| **ออกแบบ UI / ปรับแต่งหน้าตา / Responsive / Animation** | `frontend-design-direction`, `make-interfaces-feel-better`, `impeccable`, `nuxt4-patterns`, `vue-patterns` |
-| **หลังบ้าน / API / ฐานข้อมูล / Cache** | `api-design`, `postgres-patterns`, `prisma-patterns`, `redis-patterns` |
-| **ไล่บั๊กยากๆ / ตรวจสอบความปลอดภัย / รีวิวก่อนปล่อย** | `systematic-debugging`, `security-review`, `verification-before-completion` |
-| **วางแผนเทส / เขียน Test Case / E2E / Report** | `test-strategy`, `test-case-writing`, `e2e-testing`, `regression-testing` |
+| **วางแผน / ออกแบบฟีเจอร์ใหม่ / ซักฟอกไอเดีย / สถาปัตยกรรม** | `brainstorming`, `writing-plans`, `grilling`, `council`, `codebase-design`, `plan-canvas` |
+| **ออกแบบ UI / ปรับแต่งหน้าตา / Responsive / Animation** | `frontend-design-direction`, `impeccable`, `make-interfaces-feel-better`, `ui-ux-pro-max`, `accessible-animation`, `nuxt4-patterns`, `vue-patterns` |
+| **หลังบ้าน / API / ฐานข้อมูล / Migration / Cache / Error** | `api-design`, `prisma-patterns`, `postgres-patterns`, `database-migrations`, `redis-patterns`, `error-handling` |
+| **ไล่บั๊ก / เช็กปุ่มตาย / ความปลอดภัย / กวาดโค้ดรก** | `systematic-debugging`, `click-path-audit`, `security-review`, `hunt-idor`, `unslop-review`, `verification-before-completion` |
+| **วางแผนเทส / เขียน Test Case / E2E / Report** | `qa`, `test-strategy`, `test-case-writing`, `e2e-testing`, `regression-testing` |
+| **ปล่อยขึ้น Vercel / ตรวจเว็บจริงหลัง Deploy / อัดคลิปเดโม** | `deploy-with-vercel`, `production-audit`, `canary-watch`, `browser-qa`, `ui-demo` |
 
 ## ⚡ Superpowers Workflow (Balanced Mode)
 - **งานใหญ่ / ฟีเจอร์ใหม่ / รื้อโครงสร้างหลายไฟล์:** เดินตามสายพาน Superpowers แบบครบขั้นตอน:
