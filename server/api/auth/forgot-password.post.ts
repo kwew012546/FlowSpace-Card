@@ -28,25 +28,25 @@ export default defineEventHandler(async (event) => {
   try {
     const user = await prisma.user.findUnique({
       where: { email },
-      select: { id: true, email: true, username: true, password: true }
+      select: { id: true, email: true, username: true, password: true, isBanned: true }
     })
 
-    // ป้องกัน User Enumeration: หากไม่พบบัญชี ให้ตอบกลับด้วยข้อความเดียวกันเพื่อความปลอดภัย
-    if (!user) {
+    // ป้องกัน User Enumeration และไม่ส่งลิงก์รีเซ็ตให้บัญชีที่ถูกระงับ
+    if (!user || user.isBanned) {
       return {
         success: true,
         message: 'หากอีเมลนี้ลงทะเบียนไว้ในระบบ เราได้ส่งคำแนะนำและลิงก์สำหรับรีเซ็ตรหัสผ่านไปเรียบร้อยแล้ว กรุณาตรวจสอบกล่องจดหมายของคุณ 📧'
       }
     }
 
-    // สร้าง JWT Reset Token อายุ 15 นาที พร้อมประทับ Password Version (pv)
+    // สร้าง JWT Reset Token อายุ 15 นาที พร้อมประทับ Password Version (pv 16 ตัวท้ายของ hash)
     // หากรหัสผ่านถูกเปลี่ยน pv จะเปลี่ยน ทำให้โทเค็นเก่าถูกยกเลิกทันที (Anti-Replay Attack)
     const resetToken = jwt.sign(
       {
         id: user.id,
         email: user.email,
         type: 'password_reset',
-        pv: user.password.slice(0, 10)
+        pv: user.password.slice(-16)
       },
       JWT_SECRET,
       { expiresIn: '15m' }
@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
 <body style="margin:0;padding:24px;background-color:#f7f0e4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1917;">
   <div style="max-width:560px;margin:0 auto;padding:28px;border:1px solid #e7e5e4;border-radius:14px;background-color:#fdfaf5;">
     <h2 style="color:#b45309;margin-top:0;text-align:center;">ตั้งรหัสผ่านใหม่ FlowSpace</h2>
-    <p style="font-size:15px;line-height:1.6;">สวัสดีคุณ <strong>${user.username}</strong>,</p>
+    <p style="font-size:15px;line-height:1.6;">สวัสดีคุณ <strong>${escapeHtml(user.username)}</strong>,</p>
     <p style="font-size:15px;line-height:1.6;">เราได้รับคำขอตั้งรหัสผ่านใหม่สำหรับบัญชี FlowSpace ของคุณ กรุณาคลิกปุ่มด้านล่างเพื่อกำหนดรหัสผ่านใหม่ (ลิงก์นี้มีอายุใช้งาน 15 นาที):</p>
     <div style="text-align:center;margin:28px 0;">
       <a href="${resetUrl}" style="background-color:#d97706;color:#ffffff;padding:12px 28px;text-decoration:none;border-radius:10px;font-weight:bold;display:inline-block;font-size:15px;">ตั้งรหัสผ่านใหม่</a>

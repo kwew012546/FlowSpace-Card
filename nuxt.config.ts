@@ -80,6 +80,19 @@ export default defineNuxtConfig({
     compatibilityVersion: 4,
   },
 
+  routeRules: {
+    '/sw.js': {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate'
+      }
+    },
+    '/manifest.webmanifest': {
+      headers: {
+        'Cache-Control': 'no-cache, must-revalidate'
+      }
+    }
+  },
+
   nitro: {
     vercel: {
       regions: ['sin1']

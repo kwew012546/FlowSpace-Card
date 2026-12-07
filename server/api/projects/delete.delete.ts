@@ -33,9 +33,12 @@ export default defineEventHandler(async (event) => {
   })
   await removePhysicalUploadFiles(projectAttachments.map(a => a.filePath))
 
-  await prisma.project.delete({
+  const deleted = await prisma.project.deleteMany({
     where: { id: projectId }
   })
+  if (deleted.count === 0) {
+    throw createError({ statusCode: 404, message: 'โปรเจกต์นี้ถูกลบออกไปแล้ว' })
+  }
 
   // ส่งสัญญาณแจ้งอัปเดตสมาชิกทุกคนในโปรเจกต์
   broadcastProjectUpdate(projectId, 'PROJECT_DELETED')

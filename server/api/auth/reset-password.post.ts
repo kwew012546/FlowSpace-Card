@@ -4,7 +4,9 @@ import { z } from 'zod'
 
 const resetPasswordSchema = z.object({
   token: z.string().min(1, { message: 'กรุณาระบุโทเค็นสำหรับรีเซ็ตรหัสผ่าน' }),
-  newPassword: z.string().min(6, { message: 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร' })
+  newPassword: z.string()
+    .min(6, { message: 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร' })
+    .max(128, { message: 'รหัสผ่านใหม่ยาวเกินกำหนด' })
 })
 
 export default defineEventHandler(async (event) => {
@@ -46,12 +48,23 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // ป้องกันการนำ Token เก่าที่เคยรีเซ็ตแล้วมารันซ้ำ (Anti-Replay Attack)
-    if (decoded.pv && user.password.slice(0, 10) !== decoded.pv) {
+    if (user.isBanned) {
       throw createError({
-        statusCode: 400,
-        message: 'ลิงก์รีเซ็ตรหัสผ่านนี้ถูกใช้งานไปแล้ว กรุณาขอลิงก์ใหม่หากต้องการเปลี่ยนรหัสผ่านอีกครั้ง'
+        statusCode: 403,
+        message: 'บัญชีนี้ถูกระงับการใช้งานในระบบ ไม่สามารถตั้งรหัสผ่านใหม่ได้'
       })
+    }
+
+    // ป้องกันการนำ Token เก่าที่เคยรีเซ็ตแล้วมารันซ้ำ (Anti-Replay Attack)
+    if (decoded.pv) {
+      const matchesStrong = user.password.slice(-16) === decoded.pv
+      const matchesLegacy = decoded.pv.length === 10 && user.password.slice(0, 10) === decoded.pv
+      if (!matchesStrong && !matchesLegacy) {
+        throw createError({
+          statusCode: 400,
+          message: 'ลิงก์รีเซ็ตรหัสผ่านนี้ถูกใช้งานไปแล้ว กรุณาขอลิงก์ใหม่หากต้องการเปลี่ยนรหัสผ่านอีกครั้ง'
+        })
+      }
     }
 
     // แฮชรหัสผ่านใหม่ด้วย bcrypt 10 rounds
