@@ -1,5 +1,7 @@
 // app/plugins/pwa.client.ts
 const CHUNK_RELOAD_KEY = 'flowspace_chunk_reload_at'
+const VERSION_CHECK_THROTTLE_MS = 60_000
+const VERSION_POLL_INTERVAL_MS = 5 * 60_000
 
 export default defineNuxtPlugin((nuxtApp) => {
   if (typeof window === 'undefined') return
@@ -19,38 +21,72 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
   })
 
-  // 2. ลงทะเบียน Service Worker + ตรวจจับอัปเดตเวอร์ชันใหม่แบบเงียบๆ
-  if (!('serviceWorker' in navigator)) return
+  // 2. ตรวจจับ Deploy ใหม่ทุกครั้งที่ Push ขึ้น main ผ่าน /api/version (ไม่ต้องคอยแก้ sw.js เอง)
+  let initialBuildId: string | null = null
+  let lastCheckedAt = 0
 
-  const registerSw = async () => {
+  const checkServerVersion = async (force = false) => {
+    const now = Date.now()
+    if (!force && now - lastCheckedAt < VERSION_CHECK_THROTTLE_MS) return
+    lastCheckedAt = now
     try {
-      const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+      const res = await fetch('/api/version', { cache: 'no-store' })
+      if (!res.ok) return
+      const data = await res.json()
+      const remoteBuildId = typeof data?.buildId === 'string' ? data.buildId : null
+      if (!remoteBuildId) return
 
-      registration.addEventListener('updatefound', () => {
-        const installing = registration.installing
-        if (!installing) return
-        installing.addEventListener('statechange', () => {
-          // แจ้งเตือนเฉพาะเมื่อมี Service Worker ตัวเก่าคุมอยู่ก่อนแล้ว (แปลว่านี่คือการอัปเดต ไม่ใช่เข้าครั้งแรก)
-          if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-            markUpdateAvailable()
-          }
-        })
-      })
-
-      // เช็กอัปเดตเงียบๆ เมื่อผู้ใช้สลับกลับมาเปิดแท็บ/แอปอีกครั้ง
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          registration.update().catch(() => {})
-        }
-      })
+      if (!initialBuildId) {
+        initialBuildId = remoteBuildId
+        return
+      }
+      if (remoteBuildId !== initialBuildId) {
+        markUpdateAvailable()
+      }
     } catch {
-      // Fail-Safe: ไม่บล็อกการใช้งานเว็บหากเบราว์เซอร์ปิด Service Worker
+      // Fail-Safe: ออฟไลน์หรือเน็ตสะดุดชั่วคราวให้ข้ามเงียบๆ
     }
   }
 
+  // 3. ลงทะเบียน Service Worker + เช็กอัปเดตทั้ง SW และ /api/version
+  const initPwa = async () => {
+    checkServerVersion(true)
+
+    let registration: ServiceWorkerRegistration | null = null
+    if ('serviceWorker' in navigator) {
+      try {
+        registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+        registration.addEventListener('updatefound', () => {
+          const installing = registration?.installing
+          if (!installing) return
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+              markUpdateAvailable()
+            }
+          })
+        })
+      } catch {
+        // Fail-Safe: ไม่บล็อกการใช้งานเว็บหากเบราว์เซอร์ปิด Service Worker
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkServerVersion(false)
+        registration?.update().catch(() => {})
+      }
+    })
+
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        checkServerVersion(false)
+      }
+    }, VERSION_POLL_INTERVAL_MS)
+  }
+
   if (document.readyState === 'complete') {
-    registerSw()
+    initPwa()
   } else {
-    window.addEventListener('load', registerSw, { once: true })
+    window.addEventListener('load', initPwa, { once: true })
   }
 })
