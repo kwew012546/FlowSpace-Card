@@ -1,5 +1,5 @@
 // public/sw.js — Lightweight, SSE-Safe & API-Safe Service Worker for FlowSpace PWA
-const SW_VERSION = 'flowspace-pwa-v1'
+const SW_VERSION = 'flowspace-pwa-v2.2.0'
 
 self.addEventListener('install', () => {
   self.skipWaiting()
