@@ -414,6 +414,24 @@
         />
       </div>
 
+      <!-- Quiet Version / What's New Button -->
+      <button
+        type="button"
+        data-testid="sidebar-whats-new-btn"
+        @click="openWhatsNewFromSidebar"
+        :title="`มีอะไรใหม่ (FlowSpace v${appVersion})`"
+        class="w-full min-h-[32px] rounded-xl text-[11px] font-bold text-stone-500 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-50/80 dark:hover:bg-slate-800/70 flex items-center transition-colors cursor-pointer"
+        :class="isSidebarCollapsed ? 'px-2.5 justify-between lg:justify-center lg:px-0' : 'px-2.5 justify-between'"
+      >
+        <span class="inline-flex items-center gap-1.5 truncate">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" aria-hidden="true"></span>
+          <span :class="isSidebarCollapsed ? 'lg:hidden' : ''">มีอะไรใหม่</span>
+        </span>
+        <span class="font-mono text-[10px] font-extrabold text-amber-700/90 dark:text-amber-400/90 tabular-nums" :class="isSidebarCollapsed ? 'lg:hidden' : ''">
+          v{{ appVersion }}
+        </span>
+      </button>
+
       <!-- User Profile + Logout Strip -->
       <div
         class="flex items-center rounded-xl bg-white/85 dark:bg-slate-900/85 border border-amber-200/70 dark:border-slate-800"
@@ -521,6 +539,12 @@ const {
 } = useWorkspaceNav()
 
 const { prefs, isCustomizeSidebarOpen } = useWorkspacePrefs()
+const { appVersion, openWhatsNewManually } = useAppVersion()
+
+const openWhatsNewFromSidebar = () => {
+  isMobileDrawerOpen.value = false
+  openWhatsNewManually()
+}
 
 const isSpacesExpanded = ref(true)
 const isAddMenuOpen = ref(false)

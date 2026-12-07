@@ -69,6 +69,9 @@
     <!-- Global Template Center Modal (Space & Task Templates) -->
     <TemplateCenterModal />
 
+    <!-- Global What's New Changelog Modal & Quiet Update Pill -->
+    <WhatsNewModal />
+
     <!-- Global Quick Create Project Modal (Triggered from Sidebar +) -->
     <div
       v-if="isQuickCreateModalOpen"
@@ -356,8 +359,11 @@ const handleVisibilitySync = () => {
   }
 }
 
+const { checkWhatsNewOnWorkspace } = useAppVersion()
+
 onMounted(() => {
   initWorkspaceNav()
+  checkWhatsNewOnWorkspace()
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', handleGlobalShortcut)
     window.addEventListener('visibilitychange', handleVisibilitySync)
