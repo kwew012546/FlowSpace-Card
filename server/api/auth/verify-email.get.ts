@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
 
     // ออก JWT Session Cookie ให้กับเบราว์เซอร์ที่คลิกยืนยันตัวตน
     const sessionToken = jwt.sign(
-      { id: user.id, email: user.email, username: user.username, role: user.role },
+      { id: user.id, email: user.email, username: user.username, role: user.role, type: 'session' },
       JWT_SECRET,
       { expiresIn: '7d' }
     )

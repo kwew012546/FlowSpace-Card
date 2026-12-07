@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 403, message: 'คุณไม่มีสิทธิ์ลบงานในโปรเจกต์นี้ ❌' })
     }
 
-    removePhysicalUploadFiles(task.attachments.map(a => a.filePath))
+    await removePhysicalUploadFiles(task.attachments.map(a => a.filePath))
 
     // 3. สั่ง Prisma ลบงานชิ้นนั้นออกจากตาราง PostgreSQL
     await prisma.task.delete({
