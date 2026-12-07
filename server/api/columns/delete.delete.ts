@@ -65,7 +65,7 @@ export default defineEventHandler(async (event) => {
         where: { task: { columnId: id } },
         select: { filePath: true }
       })
-      removePhysicalUploadFiles(colAttachments.map(a => a.filePath))
+      await removePhysicalUploadFiles(colAttachments.map(a => a.filePath))
 
       await prisma.column.delete({
         where: { id }

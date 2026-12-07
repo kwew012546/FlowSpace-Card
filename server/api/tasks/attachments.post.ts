@@ -18,6 +18,46 @@ const ALLOWED_EXTENSION_MIME = new Map<string, string>([
   ['csv', 'text/csv']
 ])
 
+/**
+ * ตรวจสอบ Magic Bytes ของเนื้อไฟล์จริง (SEC-03) ป้องกันการปลอมแปลงนามสกุลไฟล์
+ */
+function hasValidFileSignature(extension: string, buf: Buffer): boolean {
+  if (!buf || buf.length === 0) return false
+  switch (extension) {
+    case 'png':
+      return buf.length >= 8 &&
+        buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+        buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+    case 'jpg':
+    case 'jpeg':
+      return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff
+    case 'gif':
+      return buf.length >= 4 && buf.subarray(0, 4).toString('ascii') === 'GIF8'
+    case 'pdf':
+      return buf.length >= 5 && buf.subarray(0, 5).toString('ascii') === '%PDF-'
+    case 'zip':
+    case 'docx':
+    case 'xlsx':
+    case 'pptx':
+      // PK header (ZIP / OOXML)
+      return buf.length >= 2 && buf[0] === 0x50 && buf[1] === 0x4b
+    case 'doc':
+    case 'xls':
+    case 'ppt': {
+      // OLE2 Compound Document หรือ ZIP/OOXML
+      const isOle2 = buf.length >= 4 && buf[0] === 0xd0 && buf[1] === 0xcf && buf[2] === 0x11 && buf[3] === 0xe0
+      const isZip = buf.length >= 2 && buf[0] === 0x50 && buf[1] === 0x4b
+      return isOle2 || isZip
+    }
+    case 'txt':
+    case 'csv':
+      // ป้องกันไฟล์ไบนารี/executable ที่ปลอมเป็น .txt หรือ .csv (ตรวจไม่ให้มี null byte ในช่วงต้นไฟล์)
+      return !buf.subarray(0, Math.min(buf.length, 8192)).includes(0x00)
+    default:
+      return false
+  }
+}
+
 export default defineEventHandler(async (event) => {
   if (!event.context.auth?.user) {
     throw createError({ statusCode: 401, message: 'กรุณาเข้าสู่ระบบ' })
@@ -77,6 +117,10 @@ export default defineEventHandler(async (event) => {
   const extension = path.extname(baseName).toLowerCase().substring(1)
   if (!extension || !ALLOWED_EXTENSION_MIME.has(extension)) {
     throw createError({ statusCode: 400, message: 'ประเภทไฟล์ไม่ได้รับอนุญาต (ห้ามอัปโหลดโค้ดรันระบบ) ❌' })
+  }
+
+  if (!hasValidFileSignature(extension, fileData.data)) {
+    throw createError({ statusCode: 400, message: 'เนื้อหาไฟล์ไม่ตรงกับนามสกุลที่ระบุ หรือไฟล์เสียหาย ❌' })
   }
 
   const safeMimeType = ALLOWED_EXTENSION_MIME.get(extension) || 'application/octet-stream'

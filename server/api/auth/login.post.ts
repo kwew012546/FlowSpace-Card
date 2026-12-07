@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
     // 3. สร้าง JWT Token ตามโหมด Remember Me (ค่าเริ่มต้น false = Session Cookie อายุ 12 ชม.)
     const rememberMe = body.rememberMe === true
     const token = jwt.sign(
-      { id: user.id, email: user.email, username: user.username, role: user.role },
+      { id: user.id, email: user.email, username: user.username, role: user.role, type: 'session' },
       JWT_SECRET,
       { expiresIn: rememberMe ? '7d' : '12h' }
     )

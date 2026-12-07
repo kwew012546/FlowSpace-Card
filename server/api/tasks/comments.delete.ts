@@ -27,10 +27,13 @@ export default defineEventHandler(async (event) => {
 
   const projectId = comment.task.projectId
   const isCommentAuthor = comment.userId === userId
-  const canDeleteAny = await checkPermission(userId, projectId, 'DELETE_TASK')
+  const [canAccess, canDeleteAny] = await Promise.all([
+    isProjectMember(userId, projectId),
+    checkPermission(userId, projectId, 'DELETE_TASK')
+  ])
 
-  if (!isCommentAuthor && !canDeleteAny) {
-    throw createError({ statusCode: 403, message: 'คุณลบได้เฉพาะความคิดเห็นของตนเอง หรือต้องมีสิทธิ์ลบงานในบอร์ดนี้ ❌' })
+  if (!canAccess || (!isCommentAuthor && !canDeleteAny)) {
+    throw createError({ statusCode: 403, message: 'คุณลบได้เฉพาะความคิดเห็นของตนเองในโปรเจกต์ที่เป็นสมาชิก หรือต้องมีสิทธิ์ลบงานในบอร์ดนี้ ❌' })
   }
 
   await prisma.comment.delete({

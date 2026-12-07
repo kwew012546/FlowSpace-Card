@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
 
     // เมื่ออีเมลได้รับการยืนยันแล้ว ออก JWT Session Cookie ให้ทันที
     const sessionToken = jwt.sign(
-      { id: user.id, email: user.email, username: user.username, role: user.role },
+      { id: user.id, email: user.email, username: user.username, role: user.role, type: 'session' },
       JWT_SECRET,
       { expiresIn: '7d' }
     )

@@ -393,4 +393,116 @@ test.describe('FlowSpace Chaos, Human-Error & Deadlock QA Suite (16 Cases)', () 
     })
     expect(mainBlur).toBe('none')
   })
+
+  // =========================================================================
+  // M5: Security Hardening Regression (SEC-01, SEC-02, SEC-03)
+  // =========================================================================
+  test('SEC-01 [CRITICAL] checkToken from unverified registration cannot be used as auth_token session cookie', async ({
+    request,
+    browser,
+  }) => {
+    const prisma = getPrisma()
+    const prefix = makeRunPrefix('sec1')
+    const email = `${prefix}_unverified@gmail.com`.toLowerCase()
+
+    try {
+      const regRes = await request.post('/api/auth/register', {
+        data: { username: `${prefix}_u`, email, password: 'Password123!' },
+      })
+      expect(regRes.status()).toBe(200)
+      const { checkToken } = await regRes.json()
+      expect(typeof checkToken).toBe('string')
+
+      const attackerCtx = await browser.newContext()
+      await attackerCtx.addCookies([
+        { name: 'auth_token', value: checkToken, domain: 'localhost', path: '/' },
+      ])
+      const meRes = await attackerCtx.request.get('/api/auth/me')
+      expect(meRes.status()).toBe(401)
+      const listRes = await attackerCtx.request.get('/api/projects/list')
+      expect(listRes.status()).toBe(401)
+      await attackerCtx.close()
+    } finally {
+      await prisma.user.deleteMany({ where: { email } }).catch(() => {})
+    }
+  })
+
+  test('SEC-02 [MEDIUM] Kicked ex-member cannot delete their old comments in the project', async ({
+    browser,
+  }) => {
+    const prisma = getPrisma()
+    const prefix = makeRunPrefix('sec2')
+    const owner = await createTestUser(prefix, { suffix: 'ow', tracker })
+    const member = await createTestUser(prefix, { suffix: 'mb', tracker })
+    const { project, columns } = await createTestProject(owner.id, prefix, { tracker })
+
+    const membership = await prisma.projectMember.create({
+      data: { projectId: project.id, userId: member.id },
+    })
+    const task = await prisma.task.create({
+      data: { projectId: project.id, columnId: columns[0]!.id, title: `${prefix}_Task` },
+    })
+    const comment = await prisma.comment.create({
+      data: { taskId: task.id, userId: member.id, content: 'Old member comment' },
+    })
+
+    // Kick the member from the project
+    await prisma.projectMember.delete({ where: { id: membership.id } })
+
+    // Ex-member attempts to delete their own old comment -> MUST be 403
+    const exCtx = await browser.newContext()
+    const exPage = await exCtx.newPage()
+    await authenticateContext(exCtx, exPage, member)
+    const delRes = await exCtx.request.delete(`/api/tasks/comments?id=${comment.id}`)
+    expect(delRes.status()).toBe(403)
+    await exCtx.close()
+  })
+
+  test('SEC-03 [MEDIUM] File upload rejects spoofed .png with HTML payload and accepts real PNG magic bytes', async ({
+    page,
+    context,
+  }) => {
+    const prisma = getPrisma()
+    const prefix = makeRunPrefix('sec3')
+    const owner = await createTestUser(prefix, { suffix: 'up', tracker })
+    const { project, columns } = await createTestProject(owner.id, prefix, { tracker })
+    const task = await prisma.task.create({
+      data: { projectId: project.id, columnId: columns[0]!.id, title: `${prefix}_UploadTask` },
+    })
+
+    await authenticateContext(context, page, owner)
+
+    // 1. Spoofed PNG (actually HTML/JS) -> MUST be rejected with 400
+    const spoofRes = await context.request.post('/api/tasks/attachments', {
+      multipart: {
+        taskId: String(task.id),
+        file: {
+          name: 'fake.png',
+          mimeType: 'image/png',
+          buffer: Buffer.from('<html><script>alert(1)</script></html>', 'utf8'),
+        },
+      },
+    })
+    expect(spoofRes.status()).toBe(400)
+
+    // 2. Real PNG magic header -> MUST succeed with 200
+    const validPng = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    ])
+    const okRes = await context.request.post('/api/tasks/attachments', {
+      multipart: {
+        taskId: String(task.id),
+        file: {
+          name: 'real.png',
+          mimeType: 'image/png',
+          buffer: validPng,
+        },
+      },
+    })
+    expect(okRes.status()).toBe(200)
+    const uploaded = (await okRes.json()).data
+    // Clean up uploaded attachment cleanly via API
+    await context.request.delete(`/api/tasks/attachments?id=${uploaded.id}`)
+  })
 })
