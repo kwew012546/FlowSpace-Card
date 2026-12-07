@@ -17,3 +17,22 @@ Follow these 8 universal engineering principles across all code modifications:
 6. **Fail-Safe & Graceful Degradation:** External dependencies will fail. Never use fatal process exits (`process.exit`) in serverless environments. Catch errors gracefully and return human-readable recovery guidance instead of technical 500 error pages.
 7. **Pre-Flight Reality Check:** Always run build verification (`npm run build`, typechecks, or tests) and review git diffs before declaring any task complete. Never let the user be the first person to encounter a build or runtime failure.
 8. **Dead-End Immune & Human-Realistic Recovery:** Never design solely for the "Happy Path". Real humans get distracted, forget to check emails within 15 minutes, click expired links, or disconnect mid-flow. Every system flow and finite state must have a guaranteed, humane recovery path. Never let security rules collide into deadlocks/soft-locks (e.g. unverified users trapped because tokens expired while unique constraints block re-registration). Every error/expired state must provide an immediate actionable way forward (1-click resend, auto-renewal, or graceful retry).
+
+---
+
+# 🧩 Skill Hub Auto-Activation Rule (FlowSpace Curated Skills)
+
+Before planning, designing, debugging, reviewing, or testing any non-trivial task in this repository, **proactively read and apply the matching installed skill(s)** from the Skill Hub (`C:\Users\User\.gemini\config\skills\<skill>\SKILL.md`) without waiting for the user to name them, and briefly mention which skill(s) were applied:
+
+| ประเภทงาน (Task Type) | สกิลที่ต้องหยิบมาใช้โดยอัตโนมัติ (Curated Skills) |
+| :--- | :--- |
+| **วางแผน / ออกแบบฟีเจอร์ใหม่ / ตัดสินใจสถาปัตยกรรม** | `brainstorming`, `writing-plans`, `council` (เมื่อมีหลายทางเลือกที่ tradeoffs สูง), `codebase-design` |
+| **ออกแบบ UI / ปรับแต่งหน้าตา / Responsive / Animation** | `frontend-design-direction`, `make-interfaces-feel-better`, `impeccable`, `nuxt4-patterns`, `vue-patterns` |
+| **หลังบ้าน / API / ฐานข้อมูล / Cache** | `api-design`, `postgres-patterns`, `prisma-patterns`, `redis-patterns` |
+| **ไล่บั๊กยากๆ / ตรวจสอบความปลอดภัย / รีวิวก่อนปล่อย** | `systematic-debugging`, `security-review`, `verification-before-completion` |
+| **วางแผนเทส / เขียน Test Case / E2E / Report** | `test-strategy`, `test-case-writing`, `e2e-testing`, `regression-testing` |
+
+## Project Collaboration Conventions
+- **ภาษาเอกสาร:** ร่างแผน, Spec, Test Plan, Test Report และเอกสารทุกชนิดเป็น **ภาษาไทย** เสมอ
+- **Golden Branch Rule:** พัฒนาและทดสอบบน `develop` เสมอ ห้าม Merge/Push ขึ้น `main` จนกว่าผู้ใช้จะอนุญาต
+
