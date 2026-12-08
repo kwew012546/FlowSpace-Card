@@ -1,6 +1,6 @@
 <!-- app/pages/dashboard.vue -->
 <template>
-  <div class="min-h-full bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] dark:from-[#070b14] dark:via-[#0b1120] dark:to-[#0f172a] text-stone-800 dark:text-slate-100 flex flex-col relative overflow-x-hidden bg-grid transition-colors duration-300">
+  <div class="min-h-full shrink-0 bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] dark:from-[#070b14] dark:via-[#0b1120] dark:to-[#0f172a] text-stone-800 dark:text-slate-100 flex flex-col relative overflow-x-hidden bg-grid transition-colors duration-300">
     
     <!-- Ambient Aurora Mesh Glow -->
     <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">

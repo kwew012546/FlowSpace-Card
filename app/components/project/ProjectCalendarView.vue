@@ -61,7 +61,7 @@
             @dragover.prevent="onDragOverCell(cell.dateKey)"
             @dragleave="onDragLeaveCell(cell.dateKey)"
             @drop.prevent="onDropOnDate(cell.dateKey)"
-            class="min-h-[96px] sm:min-h-[118px] p-1.5 sm:p-2 flex flex-col gap-1 transition-colors"
+            class="min-w-0 min-h-[96px] sm:min-h-[118px] p-1.5 sm:p-2 flex flex-col gap-1 transition-colors"
             :class="[
               cell.isCurrentMonth ? 'bg-white dark:bg-slate-900/80' : 'bg-stone-50/60 dark:bg-slate-950/50 opacity-65',
               dragOverDateKey === cell.dateKey ? '!bg-amber-100/80 dark:!bg-amber-500/20 ring-2 ring-inset ring-amber-400' : ''

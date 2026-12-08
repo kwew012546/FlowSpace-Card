@@ -303,7 +303,7 @@
       </div>
 
       <!-- Empty State if columns.length === 0 -->
-      <div v-else-if="columns.length === 0" class="flex flex-col items-center justify-center min-h-[50vh] text-center px-4">
+      <div v-else-if="columns.length === 0" class="flex flex-col items-center justify-center min-h-[50dvh] text-center px-4">
         <div class="bg-white/80 backdrop-blur-md border border-amber-200/80 rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-sm">
           <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-100/80 border border-amber-200 text-amber-700 flex items-center justify-center">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

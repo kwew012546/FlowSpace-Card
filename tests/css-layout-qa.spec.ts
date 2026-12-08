@@ -162,21 +162,68 @@ test.describe('FlowSpace CSS Layout, Overflow & Responsive QA Suite', () => {
     }
   })
 
-  test('CSS-05: Dashboard, My Tasks, and Inbox have zero horizontal overflow on Mobile (390x844)', async ({
+  test('CSS-05: Dashboard, My Tasks, and Inbox scroll cleanly with zero horizontal overflow on Mobile (375x667)', async ({
     page,
     context,
   }) => {
     const prefix = makeRunPrefix('cssp')
     const user = await createTestUser(prefix, { suffix: 'cp', tracker })
-    await createTestProject(user.id, prefix, { tracker })
+    // Create 4 projects so Dashboard exceeds mobile viewport height
+    for (let i = 1; i <= 4; i++) {
+      await createTestProject(user.id, `${prefix}_p${i}`, { tracker })
+    }
 
     await authenticateContext(context, page, user)
-    await page.setViewportSize({ width: 390, height: 844 })
+    // iPhone SE (375x667) — strictest small mobile viewport
+    await page.setViewportSize({ width: 375, height: 667 })
 
     for (const route of ['/dashboard', '/my-tasks', '/inbox']) {
       await page.goto(route, { waitUntil: 'networkidle' })
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       expect(overflow, `Overflow detected on ${route}`).toBeLessThanOrEqual(1)
     }
+
+    // Verify Dashboard actually scrolls vertically inside workspace scroller (no flex-shrink trap!)
+    await page.goto('/dashboard', { waitUntil: 'networkidle' })
+    const dashScroll = await page.evaluate(() => {
+      const scroller = document.querySelector('div.overflow-y-auto.overflow-x-hidden') as HTMLElement | null
+      if (!scroller) return { ok: false, scrollHeight: 0, clientHeight: 0, scrollTopAfter: 0 }
+      const canScrollY = scroller.scrollHeight > scroller.clientHeight + 100
+      scroller.scrollTop = scroller.scrollHeight
+      return {
+        ok: canScrollY && scroller.scrollTop > 100,
+        scrollHeight: scroller.scrollHeight,
+        clientHeight: scroller.clientHeight,
+        scrollTopAfter: scroller.scrollTop,
+      }
+    })
+    expect(dashScroll.ok, `Dashboard mobile vertical scroll blocked: ${JSON.stringify(dashScroll)}`).toBe(true)
+  })
+
+  test('CSS-07: Modals fit inside short Mobile viewport (375x667) without clipping or horizontal overflow', async ({
+    page,
+    context,
+  }) => {
+    const prefix = makeRunPrefix('cssmod')
+    const user = await createTestUser(prefix, { suffix: 'cm2', tracker })
+    const { project } = await createTestProject(user.id, prefix, { tracker })
+
+    await authenticateContext(context, page, user)
+    await page.setViewportSize({ width: 375, height: 667 })
+
+    // 1. Task Modal on /project/[id]
+    await page.goto(`/project/${project.id}`, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('[data-testid="column-container"]').first()).toBeVisible({ timeout: 15000 })
+    await page.getByRole('button', { name: /เพิ่มงานใหม่/ }).first().click()
+    const taskModal = page.locator('[data-testid="task-modal"]')
+    await expect(taskModal).toBeVisible({ timeout: 10000 })
+
+    const modalBox = await taskModal.boundingBox()
+    expect(modalBox).not.toBeNull()
+    expect(modalBox!.height, 'Task modal exceeds 375x667 viewport height').toBeLessThanOrEqual(667)
+    expect(modalBox!.width, 'Task modal exceeds 375px viewport width').toBeLessThanOrEqual(375)
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow, 'Horizontal overflow while Task modal is open on 375x667').toBeLessThanOrEqual(1)
   })
 })

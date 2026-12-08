@@ -1,6 +1,6 @@
 <!-- app/pages/admin.vue -->
 <template>
-  <div class="min-h-full bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-x-hidden bg-grid">
+  <div class="min-h-full shrink-0 bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-x-hidden bg-grid">
     
     <!-- Background ambient lighting (Reduced GPU load on mobile) -->
     <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -9,7 +9,7 @@
     </div>
 
     <!-- Header -->
-    <header class="sticky top-0 z-30 bg-[#fdfaf5]/90 backdrop-blur-md border-b border-amber-200/80 px-4 py-3 shadow-xs">
+    <header class="lg:sticky lg:top-0 z-30 bg-[#fdfaf5]/90 backdrop-blur-md border-b border-amber-200/80 px-4 py-3 shadow-xs">
       <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shadow-sm shadow-amber-600/20 shrink-0" aria-hidden="true">
@@ -791,7 +791,7 @@
     <!-- MODAL: RESET PASSWORD -->
     <!-- ========================================== -->
     <div v-if="isResetModalOpen" @click.self="closeResetModal" class="fixed inset-0 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div class="bg-[#fdfaf5] border border-amber-200/80 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl relative overflow-hidden">
+      <div class="bg-[#fdfaf5] border border-amber-200/80 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl relative overflow-hidden max-h-[90dvh] overflow-y-auto">
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-amber-500"></div>
 
         <h3 class="text-lg font-extrabold text-stone-800 mb-1 mt-2 flex items-center gap-2">
@@ -867,7 +867,7 @@
     <!-- MODAL: BAN / UNBAN -->
     <!-- ========================================== -->
     <div v-if="isBanModalOpen" @click.self="isBanModalOpen = false; selectedUser = null" class="fixed inset-0 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div class="bg-[#fdfaf5] border border-rose-200 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl relative overflow-hidden">
+      <div class="bg-[#fdfaf5] border border-rose-200 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl relative overflow-hidden max-h-[90dvh] overflow-y-auto">
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-rose-500"></div>
 
         <h3 class="text-lg font-extrabold text-stone-800 mb-1 mt-2 flex items-center gap-2">
@@ -920,7 +920,7 @@
     <!-- MODAL: DELETE PROJECT -->
     <!-- ========================================== -->
     <div v-if="isDeleteProjectModalOpen" @click.self="isDeleteProjectModalOpen = false; selectedProject = null" class="fixed inset-0 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div class="bg-[#fdfaf5] border border-rose-200 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl relative overflow-hidden">
+      <div class="bg-[#fdfaf5] border border-rose-200 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl relative overflow-hidden max-h-[90dvh] overflow-y-auto">
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-rose-500"></div>
 
         <h3 class="text-lg font-extrabold text-stone-800 mb-1 mt-2 flex items-center gap-2">
