@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full min-h-0 min-w-0 w-full flex-1 bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative overflow-hidden bg-grid">
+  <div class="min-h-full lg:h-full lg:min-h-0 min-w-0 w-full shrink-0 lg:shrink lg:flex-1 bg-gradient-to-br from-[#fcf8f2] via-[#f7f0e4] to-[#f3e9d7] text-stone-800 flex flex-col relative lg:overflow-hidden bg-grid">
     
     <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
       <div class="hidden sm:block absolute top-[-10%] left-[-10%] w-[320px] sm:w-[400px] h-[320px] sm:h-[400px] bg-amber-200/40 rounded-full blur-3xl"></div>
@@ -15,7 +15,7 @@
       @request-delete="isDeleteProjectModalOpen = true"
     />
 
-    <header class="bg-[#fdfaf5]/95 backdrop-blur-md border-b border-amber-200/80 p-3 sm:p-4 shadow-sm sticky top-0 z-40">
+    <header class="bg-[#fdfaf5]/95 backdrop-blur-md border-b border-amber-200/80 p-3 sm:p-4 shadow-sm lg:sticky lg:top-0 z-40">
       <div class="container mx-auto flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 sm:gap-4">
         
         <div class="flex items-center gap-2 min-w-0 max-w-full xl:max-w-xs 2xl:max-w-md shrink-1">
@@ -272,7 +272,7 @@
     />
 
     <!-- VIEW 2: Kanban Board (Original Drag & Drop) -->
-    <main v-else-if="activeView === 'board'" class="flex-1 min-h-0 min-w-0 w-full p-3 sm:p-5 overflow-x-auto overflow-y-hidden relative z-10 flex flex-col board-scroll-x">
+    <main v-else-if="activeView === 'board'" class="shrink-0 lg:shrink lg:flex-1 lg:min-h-0 min-w-0 w-full p-3 sm:p-5 overflow-x-auto lg:overflow-y-hidden relative z-10 flex flex-col board-scroll-x">
       <!-- Skeleton Shimmer while initial board data loads -->
       <div v-if="isLoadingBoard" class="flex gap-4 sm:gap-6 h-full items-start pb-4 min-w-max" aria-busy="true" aria-label="กำลังโหลดข้อมูลบอร์ดงาน">
         <div
@@ -343,7 +343,7 @@
         </div>
       </div>
 
-      <div v-else class="flex gap-4 sm:gap-6 h-full items-start pb-2 min-w-max flex-1 min-h-0">
+      <div v-else class="flex gap-4 sm:gap-6 lg:h-full items-start pb-6 lg:pb-2 min-w-max lg:flex-1 lg:min-h-0">
         
         <div
           v-for="(col, colIdx) in columns"
@@ -353,7 +353,7 @@
           @dragstart="onColumnDragStart(col.id)"
           @dragover.prevent
           @drop="onDrop(col.id)"
-          class="bg-[#fdfaf5]/95 border border-amber-200/80 rounded-2xl p-3.5 sm:p-4 shadow-md w-[85vw] sm:w-80 shrink-0 relative flex flex-col max-h-full transition-all overflow-hidden"
+          class="bg-[#fdfaf5]/95 border border-amber-200/80 rounded-2xl p-3.5 sm:p-4 shadow-md w-[85vw] sm:w-80 shrink-0 relative flex flex-col max-h-[75dvh] lg:max-h-full transition-all overflow-hidden"
         >
           <!-- Column Top Color Accent (Distinct per column) -->
           <div class="absolute inset-x-0 top-0 h-1 opacity-90" :class="getColumnAccentClass(colIdx)" aria-hidden="true"></div>

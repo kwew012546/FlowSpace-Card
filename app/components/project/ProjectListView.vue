@@ -1,6 +1,6 @@
 <!-- app/components/project/ProjectListView.vue -->
 <template>
-  <div class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4">
+  <div class="shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:overflow-y-auto px-3 sm:px-6 py-4">
     <div class="max-w-7xl mx-auto space-y-5 pb-6">
       <div v-if="columns.length === 0" class="rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-amber-200/80 dark:border-slate-800 p-8 sm:p-10 text-center space-y-3">
         <p class="text-sm font-extrabold text-stone-700 dark:text-slate-200">ยังไม่มีคอลัมน์ในโปรเจกต์นี้</p>
