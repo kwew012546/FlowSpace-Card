@@ -141,6 +141,25 @@ test.describe('FlowSpace CSS Layout, Overflow & Responsive QA Suite', () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       expect(overflow, `Overflow detected on tab ${tabName}`).toBeLessThanOrEqual(1)
     }
+
+    // CSS-06: Verify Mobile (390x844) can scroll vertically past header+filter bar on Board, List, and Calendar!
+    for (const tabName of [/Board/i, /List/i, /Calendar/i]) {
+      await page.getByRole('tab', { name: tabName }).click()
+      await page.waitForTimeout(200)
+      const scrollCheck = await page.evaluate(() => {
+        const scroller = document.querySelector('div.overflow-y-auto.overflow-x-hidden') as HTMLElement | null
+        if (!scroller) return { ok: false, scrollHeight: 0, clientHeight: 0, scrollTopAfter: 0 }
+        const canScrollY = scroller.scrollHeight > scroller.clientHeight + 100
+        scroller.scrollTop = scroller.scrollHeight
+        return {
+          ok: canScrollY && scroller.scrollTop > 100,
+          scrollHeight: scroller.scrollHeight,
+          clientHeight: scroller.clientHeight,
+          scrollTopAfter: scroller.scrollTop,
+        }
+      })
+      expect(scrollCheck.ok, `Mobile vertical scroll blocked on tab ${tabName}: ${JSON.stringify(scrollCheck)}`).toBe(true)
+    }
   })
 
   test('CSS-05: Dashboard, My Tasks, and Inbox have zero horizontal overflow on Mobile (390x844)', async ({

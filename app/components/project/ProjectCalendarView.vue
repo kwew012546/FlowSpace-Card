@@ -1,6 +1,6 @@
 <!-- app/components/project/ProjectCalendarView.vue -->
 <template>
-  <div class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4">
+  <div class="shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:overflow-y-auto px-3 sm:px-6 py-4">
     <div class="max-w-7xl mx-auto grid grid-cols-1 xl:grid-cols-12 gap-4 pb-6">
       <!-- Calendar Main Area (9 cols) -->
       <section class="xl:col-span-9 rounded-2xl bg-white/95 dark:bg-slate-900/90 border border-amber-200/80 dark:border-slate-800 shadow-2xs overflow-hidden flex flex-col">

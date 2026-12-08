@@ -1,6 +1,6 @@
 <!-- app/components/project/ProjectOverviewView.vue -->
 <template>
-  <div class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 sm:py-5">
+  <div class="shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:overflow-y-auto px-3 sm:px-6 py-4 sm:py-5">
     <div class="max-w-6xl mx-auto space-y-5 pb-6">
       <!-- Top KPI Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
