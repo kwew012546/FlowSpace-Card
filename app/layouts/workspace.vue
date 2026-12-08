@@ -81,7 +81,7 @@
       aria-modal="true"
       aria-label="สร้าง Space ใหม่"
     >
-      <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-700 rounded-2xl p-6 shadow-2xl">
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-700 rounded-2xl p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-lg font-black text-stone-800 dark:text-white flex items-center gap-2">
             <span class="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center text-sm">+</span>

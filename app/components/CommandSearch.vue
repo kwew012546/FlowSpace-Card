@@ -4,7 +4,7 @@
     <div
       v-if="isCommandSearchOpen"
       @click.self="close"
-      class="fixed inset-0 z-[200] bg-stone-950/55 backdrop-blur-xs flex items-start justify-center pt-[12vh] px-4"
+      class="fixed inset-0 z-[200] bg-stone-950/55 backdrop-blur-xs flex items-start justify-center pt-[8dvh] sm:pt-[12dvh] px-4"
       role="dialog"
       aria-modal="true"
       aria-label="ค้นหาด่วน"

@@ -1,6 +1,6 @@
 <!-- app/pages/my-tasks.vue -->
 <template>
-  <div class="min-h-full bg-grid text-stone-800 dark:text-slate-100 px-4 sm:px-6 py-5 sm:py-6">
+  <div class="min-h-full shrink-0 bg-grid text-stone-800 dark:text-slate-100 px-4 sm:px-6 py-5 sm:py-6">
     <div class="max-w-6xl mx-auto">
       <!-- Page Header -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
